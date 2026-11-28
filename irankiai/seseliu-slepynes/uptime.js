@@ -1,0 +1,5 @@
+/* viršutinė dalis su judančia lempa: node uptime.js <nr> '<pasaulis>' '[x,z]' */
+const S = require('./solver.js'), L = S.L, H = require('./hand4.js'), lv = H[+process.argv[2] - 1], P = L.parse(lv), w = Object.assign(L.world0(P), JSON.parse(process.argv[3])), from = JSON.parse(process.argv[4]);
+const ph = [0, 0.25, 0.5, 0.75].map(f => Math.round(f * S.periodOf(P)));
+for(const s0 of ph){ const a = S.solveTime(lv, { world: w, from, s0, noAct: true }), b = S.solveTime(lv, { world: w, from, s0, noAct: true, opt: true, noShadow: true }); console.log('pradžia fazėje', (s0 * S.HT).toFixed(1), 's: su atsarga', a.ok ? a.t.toFixed(1) + ' s' : 'NE', '| be šešėlių', b.ok ? 'ĮVEIKIAMAS (per lengva)' : 'ne'); }
+const g = lv.map.map(r => r.split('')); g.forEach((row, r) => row.forEach((ch, c) => { if(ch === '#' && r < 9){ const v = JSON.parse(JSON.stringify(lv)), gg = v.map.map(x => x.split('')); gg[r][c] = '.'; v.map = gg.map(x => x.join('')); const q = S.solveTime(v, { world: w, from, noAct: true, opt: true }); console.log('be dėžės', c + ',' + r, q.ok ? 'įveikiama (nebūtina)' : 'ne (būtina)'); } }));

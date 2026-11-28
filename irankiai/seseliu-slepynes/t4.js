@@ -8,7 +8,7 @@ const r = solve(lv, { plan: true }); console.log('su atsarga:', desc(r));
 console.log('palankiai:', desc(solve(lv, { opt: true, plan: true })));
 console.log('be šešėlių (palankiai):', solve(lv, { opt: true, noShadow: true, noAct: true }).ok ? 'ĮVEIKIAMAS – blogai' : 'ne (gerai)');
 const dec = (lv.decoys || []).concat(lv.traps || []).map(d => d.join());
-const items = [].concat(P.boxes.map((_, i) => ['push', i]), P.cheese.map((_, i) => ['cheese', i]), P.ropes.map((_, i) => ['rope', i]), P.cables.map((_, i) => ['cable', i]), P.switches.map((_, i) => ['switch', i]));
+const items = [].concat(P.boxes.map((_, i) => ['push', i]), P.wheels.map((_, i) => ['roll', i]), P.cheese.map((_, i) => ['cheese', i]), P.ropes.map((_, i) => ['rope', i]), P.cables.map((_, i) => ['cable', i]), P.switches.map((_, i) => ['switch', i]));
 const trp = (lv.traps || []).map(d => d.join());
 for(const [t, i] of items){ if(trp.includes(t + ',' + i)) continue; if(dec.includes(t + ',' + i)){ const q = solve(without(lv, t, i), { opt: true }); console.log('  spąstai ' + t + i + ': be jo (palankiai)', q.ok ? 'ĮVEIKIAMAS – skydas nebūtinas!' : 'ne (gerai)'); const g = solve(lv, { opt: true, skip: a => !(a.type === t && a.i === i) }); continue; }
   const q = solve(lv, { opt: true, skip: a => a.type === t && a.i === i }); console.log('  be ' + t + i + ' (palankiai):', q.ok ? 'ĮVEIKIAMAS – nebūtinas! ' + desc(q) : 'ne (gerai)'); }

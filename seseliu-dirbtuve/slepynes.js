@@ -53,7 +53,7 @@ function pose(){ if(!hcam) return; const asp = innerWidth / innerHeight, th = Ma
 /* šokio kamera: peliukas – laisvoje ekrano dalyje virš rezultato kortelės */
 function poseDance(){ if(!dcam) return; const asp = innerWidth / innerHeight, c = document.querySelector("#ov .rc"), cf = c ? Math.min(0.62, (c.offsetHeight + 28) / innerHeight) : 0.4, f = 1 - cf, Hv = Math.max(1.5 / (0.86 * f), 1.45 / asp), d = Hv / (2 * Math.tan(rad(15))); dcam.aspect = asp; dcam.position.set(0, 0.66 - cf / 2 * Hv + 0.5, d); dcam.lookAt(0, 0.66 - cf / 2 * Hv, 0); dcam.updateProjectionMatrix(); }
 /* herojus: peliukas (b) arba pelytė (g) su pasirinktais rūbais; pasikeitus – perkuriami žaidimo ir šokio modeliai */
-const who = () => nst().hero || "b", wipe = g => g.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); });
+const who = () => nst().hero || "b", wipe = g => g.traverse(o => { if(o.geometry) o.geometry.dispose(); if(o.material) [].concat(o.material).forEach(m => m.dispose()); });
 function mkHero(S, w){ return PELE.make(THREE, NM.outfit(S, w)); }
 function dress(){ const S = nst(), w = S.hero || "b", key = w + JSON.stringify(S.wear || {}); if(key === heroKey) return; heroKey = key;
   for(const [old, sc, k] of [[mouse, hs, MS], [dmouse, ds, 1]]){ const vis = old.visible; sc.remove(old); wipe(old); const m = mkHero(S, w); m.scale.setScalar(k); m.visible = vis; sc.add(m); if(sc === hs) mouse = m; else dmouse = m; } }
@@ -147,11 +147,14 @@ function solidMesh(o, par){
   return sh(SD.mesh(new THREE.BoxGeometry(o[3], o[5], o[4]), m, o[1], o[5] / 2, o[2], par));
 }
 function buildRoom(){
-  if(room){ hs.remove(room); room.traverse(o => { if(o.isMesh || o.isLine){ o.geometry.dispose(); o.material.dispose(); } if(o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
+  if(room){ hs.remove(room); room.traverse(o => { if(o.isMesh || o.isLine){ o.geometry.dispose(); [].concat(o.material).forEach(m => m.dispose()); } if(o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
   room = new THREE.Group(); hs.add(room); const P = st.P, w = st.w, S = L.SHAPE; st.lampObjs = [];
   for(const o of P.fixed) solidMesh(o, room);
   st.mb = w.boxes.map(b => solidMesh(["b", cx(b[0]), cz(b[1]), S.B[1], S.B[2], S.B[3], "B"], room));
   st.mc = P.cheese.map(s => solidMesh(["b", cx(s[0]), cz(s[1]), S.S[1], S.S[2], S.S[3], "S"], room));
+  /* sūrio ratai: apvali sūrio galva (šonas – sūrio raštas, viršus – žievelė); stumiamas rieda, kol atsitrenkia */
+  st.mw = w.wheels.map(b => { const g = new THREE.Group(), side = SD.std("#ffffff", { map: tx.cheese, emissive: 0x4a3a08 }), top = SD.std("#e8b830", { emissive: 0x3a2a04 }), m = SD.mesh(new THREE.CylinderGeometry(S.W[1], S.W[1], S.W[2], 28), [side, top, top], 0, S.W[2] / 2, 0, g); m.castShadow = m.receiveShadow = true;
+    const ring = SD.mesh(new THREE.TorusGeometry(S.W[1] + 0.01, 0.035, 8, 28), SD.std("#c98a00"), 0, S.W[2] * 0.62, 0, g); ring.rotation.x = Math.PI / 2; g.position.set(cx(b[0]), 0, cz(b[1])); room.add(g); return g; });
   st.ms = P.ropes.map(q => { const g = new THREE.Group(), sack = solidMesh(["c", 0, 0, S.sack[1], S.sack[2], "sack"], g); sack.castShadow = false; SD.mesh(new THREE.SphereGeometry(0.16, 10, 8), SD.std("#8a6a3a"), 0, 1.45, 0, g); g.position.set(cx(q[2]), 3.4, cz(q[3])); room.add(g);
     const peg = SD.mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.45, 8), SD.std("#d9c7a0", { emissive: 0x3a3320 }), cx(q[0]), 0.22, cz(q[1]), room); peg.castShadow = true;
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx(q[0]), 0.42, cz(q[1])), new THREE.Vector3(cx(q[2]), 4.9, cz(q[3]))]), new THREE.LineBasicMaterial({ color: 0xe9dcb8 })); room.add(line);
@@ -218,13 +221,13 @@ function win(){
 function unstuck(){ if(!L.solid(st.obs, st.P.lamps, st.x, st.z, MR)) return; for(let r = 0.1; r < 2; r += 0.1) for(let k = 0; k < 16; k++){ const x = st.x + Math.cos(k * 0.3927) * r, z = st.z + Math.sin(k * 0.3927) * r; if(!L.solid(st.obs, st.P.lamps, x, z, MR)){ st.x = x; st.z = z; return; } } }
 function doAct(a){
   st.w = L.apply(st.P, st.w, a, st.t); st.obs = L.obstacles(st.P, st.w);
-  if(a.type === "push"){ MK.sfx.whoosh(); st.pushT = 0.24; } else if(a.type === "cheese"){ st.mc[a.i].userData.gone = 1; MK.sfx.good(); } else if(a.type === "rope"){ const s = st.ms[a.i]; s.fall = true; s.line.visible = false; s.mark.visible = false; MK.sfx.whoosh(); }
+  if(a.type === "push" || a.type === "roll"){ MK.sfx.whoosh(); st.pushT = 0.24; } else if(a.type === "cheese"){ st.mc[a.i].userData.gone = 1; MK.sfx.good(); } else if(a.type === "rope"){ const s = st.ms[a.i]; s.fall = true; s.line.visible = false; s.mark.visible = false; MK.sfx.whoosh(); }
   else if(a.type === "cable"){ const p = st.mk[a.i].plug.material; p.color.set("#565b6e"); p.emissive.set(0x000000); MK.sfx.good(); } else if(a.type === "switch") MK.sfx.tap(); else if(a.type === "timer") MK.sfx.whoosh();
   unstuck();
 }
 function press(){
   if(!st || st.over || st.doneT > 0) return; const a = L.action(st.P, st.w, st.x, st.z); if(!a) return;
-  if(a.type === "push"){ if(a.ok) doAct(a); else { MK.sfx.bad(); say(X.stuck, "bad"); st.msgT = 1.6; } } else if(a.type === "switch" || a.type === "timer") doAct(a); else if(!st.gn){ st.gn = { type: a.type, i: a.i, t: 0 }; MK.sfx.tap(); }
+  if(a.type === "push" || a.type === "roll"){ if(a.ok) doAct(a); else { MK.sfx.bad(); say(X.stuck, "bad"); st.msgT = 1.6; } } else if(a.type === "switch" || a.type === "timer") doAct(a); else if(!st.gn){ st.gn = { type: a.type, i: a.i, t: 0 }; MK.sfx.tap(); }
 }
 function gnawSpot(g){ const P = st.P; if(g.type === "cheese") return [cx(P.cheese[g.i][0]), 2.3, cz(P.cheese[g.i][1])]; if(g.type === "rope") return [cx(P.ropes[g.i][0]), 1.2, cz(P.ropes[g.i][1])]; return [cx(P.cables[g.i][0]), 1.0, cz(P.cables[g.i][1])]; }
 function frame(dt){
@@ -234,6 +237,7 @@ function frame(dt){
   for(const o of st.lampObjs){ const Lm = o.L, a = L.lampAngle(Lm, t), h = L.lampH(Lm, t); o.sl.position.set(Lm.x, h, Lm.z); o.sl.target.position.set(Lm.x + Math.cos(a) * Lm.reach, 0, Lm.z + Math.sin(a) * Lm.reach); o.pole.scale.y = h; o.pole.position.y = h / 2; o.head.position.set(Lm.x, h, Lm.z); o.head.lookAt(o.sl.target.position); }
   for(const g of st.tubeObjs) if(g.visible) g.rotation.y += dt * 2.5;
   st.mb.forEach((m, i) => { const b = st.w.boxes[i], k = Math.min(1, dt * 14); m.position.x += (cx(b[0]) - m.position.x) * k; m.position.z += (cz(b[1]) - m.position.z) * k; });
+  st.mw.forEach((m, i) => { const b = st.w.wheels[i], dx = cx(b[0]) - m.position.x, dz = cz(b[1]) - m.position.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * 9); if(d > 1e-3){ m.position.x += dx / d * v; m.position.z += dz / d * v; m.rotation.y += v * 1.6; } });
   for(const m of st.mc) if(m.userData.gone && m.visible){ m.userData.gone += dt * 5; const k = Math.max(0, 2 - m.userData.gone); m.scale.set(k, k, k); m.position.y = 0.85 * k; if(k <= 0) m.visible = false; }
   for(const s of st.ms) if(s.fall && s.y > 0){ s.v += dt * 30; s.y = Math.max(0, s.y - s.v * dt); s.g.position.y = s.y; if(s.y === 0){ s.sack.castShadow = true; MK.sfx.bad(); } }
   let cat = null; if(P.cat){ cat = L.catPos(P.cat, t); st.cat.position.set(cat[0], cat[4] ? Math.abs(Math.sin(t * 6)) * 0.05 : 0, cat[1]); st.cat.rotation.y = Math.atan2(cat[2], cat[3]); drawGaze(cat); }
@@ -243,7 +247,7 @@ function frame(dt){
     if(vl > 0.08){ const k = Math.min(1, vl) / vl * SPEED * dt, nx = st.x + vx * k, nz = st.z + vz * k; if(!L.solid(st.obs, P.lamps, nx, st.z, MR)) st.x = nx; if(!L.solid(st.obs, P.lamps, st.x, nz, MR)) st.z = nz; st.face = Math.atan2(vx, vz); st.moving = true; }
     for(const g of st.tubeObjs) if(g.visible && Math.hypot(g.position.x - st.x, g.position.z - st.z) < 0.6){ g.visible = false; st.got++; MK.sfx.star(st.got); const v = g.userData.ripe ? NM.tubeValue(K.floors[st.R.fi].id) : 0; if(v){ const S = nst(); (S.tb[st.R.id] = S.tb[st.R.id] || [])[g.userData.i] = Date.now(); S.extra += v; nsave(S); st.tubeCoins += v; } say(v ? X.tubeCoin(v) : X.tubeEmpty, "good"); st.msgT = v ? 1.2 : 2; hud(); }
     /* veiksmo mygtukas ir graužimas */
-    const a = L.action(P, st.w, st.x, st.z), ak = a ? (a.type === "push" ? "push" : a.type === "switch" || a.type === "timer" ? "sw" : "gnaw") : ""; if(ak !== st.actKey){ st.actKey = ak; const b = $("hAct"); b.disabled = !ak; b.firstChild.textContent = ak ? X.act[ak] : X.act.none; }
+    const a = L.action(P, st.w, st.x, st.z), ak = a ? (a.type === "push" || a.type === "roll" ? "push" : a.type === "switch" || a.type === "timer" ? "sw" : "gnaw") : ""; if(ak !== st.actKey){ st.actKey = ak; const b = $("hAct"); b.disabled = !ak; b.firstChild.textContent = ak ? X.act[ak] : X.act.none; }
     if(st.gn){ if(!a || a.type !== st.gn.type || a.i !== st.gn.i){ st.gn = null; ring.visible = false; } else { const p = gnawSpot(st.gn); st.gn.t += dt; st.face = Math.atan2(p[0] - st.x, p[2] - st.z); ring.position.set(p[0], p[1], p[2]); ring.visible = true; drawRing(Math.min(1, st.gn.t / L.T_GNAW)); if(st.gn.t >= L.T_GNAW){ st.gn = null; ring.visible = false; doAct(a); } } }
     /* kurios lempos dabar šviečia: jungikliai, mygtukai (dėžė ar pati pelytė), laikmačiai, žybsėjimas */
     const on = L.onAt(P, st.w, st.x, st.z, t), ok2 = on.join(); if(ok2 !== st.onKey){ st.on = on; st.onKey = ok2; syncLamps(); }

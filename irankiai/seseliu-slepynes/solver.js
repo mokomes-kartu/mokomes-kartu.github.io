@@ -10,7 +10,7 @@ const litO = (obs, lamps, on, x, z, t) => L.lit(obs, lamps, on, x - MG, z - MG, 
 const NB = [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 3], [1, -1, 3], [-1, 1, 3], [-1, -1, 3]];
 const isDyn = P => P.lamps.some(l => l.rot || l.sw || l.hv) || !!P.cat;
 /* judančios lempos ir veiksmai kartu – tikrinama solveTime */
-const isTimeAct = P => !P.cat && P.lamps.some(l => l.rot || l.sw || l.hv) && (P.boxes.length + P.cheese.length + P.ropes.length + P.cables.length + P.switches.length) > 0;
+const isTimeAct = P => !P.cat && P.lamps.some(l => l.rot || l.sw || l.hv) && (P.boxes.length + (P.wheels || []).length + P.cheese.length + P.ropes.length + P.cables.length + P.switches.length) > 0;
 /* žybsinti lempa statiniame tikrintuve: per tamsos tarpą galima nueiti toliau, todėl leidžiamas ilgesnis „šuolis“ tarp šešėlių.
    Atsargiai: (tamsos trukmė − 0,2 s reakcijai) × greitis + 1,6; palankiai: visa juosta prieš ir po + visa tamsos trukmė. Vienetai: 16 juostos vienetų vienam ilgio vienetui. */
 const blinkLIM = (P, opt) => { const b = P.lamps.filter(l => l.blink); if(!b.length) return opt ? 40 : 26; const off = Math.min(...b.map(l => l.blink[1])); return Math.round(16 * (opt ? 5.1 + off * L.SPEED + 0.5 : (off - 0.2) * L.SPEED + 1.6)); };
@@ -50,13 +50,13 @@ function pathNode(Fon, Foff, seeds, LIM, S, isT, tl){
   if(tl > 0){ let c = -1; for(let k = 0; k < N; k++) if(isT(k) && R.m[tl][k] < LIM){ c = k; break; } return c < 0 ? null : timed(tl, c).map(out); }
   const starts = []; for(let c = 0; c < N; c++) if(R.entry[c] < LIM) starts.push([c, R.entry[c]]); const p0 = pathBFS(Fon, starts, isT, LIM); if(!p0) return null; return timed(0, p0[0]).concat(p0.slice(1)).map(out);
 }
-const INSTANT = { push: 1, switch: 1, timer: 1 }, GNAW_T = Math.round(L.T_GNAW / HT);
+const INSTANT = { push: 1, roll: 1, switch: 1, timer: 1 }, GNAW_T = Math.round(L.T_GNAW / HT);
 /* kambarys be judančių lempų: paieška per kambario būsenas (veiksmus); grąžina mažiausią veiksmų skaičių ir planą.
    o.opt – palankus vertinimas (tikrinant, ar NEĮMANOMA kitaip), o.skip(a) – uždrausti veiksmą, o.noAct – jokių veiksmų, o.plan – grąžinti kelius */
 function solveStatic(lv, o = {}){
   const P = L.parse(lv), LIM = o.LIM || blinkLIM(P, o.opt), maxD = o.maxDepth === undefined ? 8 : o.maxDepth, maxS = o.maxStates || 3000, seen = new Set();
   const S = P.timers.length ? (o.opt ? Math.ceil(P.timers[0][3] / HT) + 2 : Math.floor((P.timers[0][3] - 0.4) / HT)) : 0, fc = new Map(), FF = w => { const k = JSON.stringify(w); let v = fc.get(k); if(!v){ const Fon = fields(P, w, o); v = [Fon, S ? fields(P, w, Object.assign({ win: true }, o)) : Fon]; if(fc.size > 600) fc.clear(); fc.set(k, v); } return v; };
-  let queue = [{ w: o.world0 || L.world0(P), seeds: [{ c: cellOf(P.start), m: 0, left: 0 }], d: 0, prev: null }], count = 0;
+  let queue = [{ w: o.world0 || L.world0(P), seeds: [{ c: cellOf(o.from || P.start), m: 0, left: 0 }], d: 0, prev: null }], count = 0;
   for(let h = 0; h < queue.length; h++){ const nd = queue[h], [Fon, Foff] = FF(nd.w), Sn = Math.max(0, ...nd.seeds.map(q => Math.min(S, q.left || 0))), R = reachT(Fon, Foff, nd.seeds, LIM, Sn), m0 = R.m[0]; let sig = 0, rest = 0; for(let c = 0; c < N; c++) if(m0[c] === 0){ sig = (sig * 31 + c) >>> 0; rest++; }
     const sd = nd.seeds[0], key = JSON.stringify(nd.w) + '|' + (rest ? sig + ':' + rest : 's' + sd.c + ':' + sd.m) + (sd.left ? '|T' + sd.c + ':' + sd.left : ''); if(seen.has(key)) continue; seen.add(key); if(++count > maxS) return { ok: false, over: true, states: count };
     let gl = -1; for(let l = Sn; l >= 0 && gl < 0; l--) for(let c = 0; c < N; c++) if(R.m[l][c] < LIM && L.atDoor(X(c), Z(c))){ gl = l; break; }
@@ -104,7 +104,7 @@ const speedFor = n => 2 * Math.PI / (n * HT);
 function solveTime(lv, o = {}){
   const P = L.parse(lv); if(P.cat || P.timers.length) throw new Error('solveTime: katinas ir laikmačiai nepalaikomi');
   const LIM = o.LIM || (o.opt ? 40 : 26), PT = periodOf(P), lf = o.opt ? litO : litC, AC = o.AC || (o.opt ? 1 : 6), maxT = o.maxT || 40000, maxW = o.maxWorlds || 400, RING = 32;
-  const worlds = [], widx = new Map(), wkey = w => JSON.stringify([w.boxes, w.cheese, w.ropes, w.on, w.dead]);
+  const worlds = [], widx = new Map(), wkey = w => JSON.stringify([w.boxes, w.wheels, w.cheese, w.ropes, w.on, w.dead]);
   const getW = w => { const k = wkey(w); let i = widx.get(k); if(i === undefined){ if(worlds.length >= maxW) return -1; const obs = L.obstacles(P, w); i = worlds.length; worlds.push({ w, obs, lobs: o.noShadow ? [] : obs, free: freeMap(P, obs, o.opt ? 0.005 : PAD), lit: new Uint8Array(PT * N).fill(255), best: new Uint8Array(PT * N).fill(255), act: new Array(N) }); widx.set(k, i); } return i; };
   const lit = (W, c, s) => { const p = s % PT, k = p * N + c; let v = W.lit[k]; if(v === 255){ const x = X(c), z = Z(c), t = p * HT; v = W.lit[k] = !o.noLight && lf(W.lobs, P.lamps, L.onAt(P, W.w, x, z, t), x, z, t) ? 1 : 0; } return v; };
   const actOf = (W, c) => { let a = W.act[c]; if(a === undefined){ a = L.action(P, W.w, X(c), Z(c)); if(!a || !a.ok || (o.skip && o.skip(a))) a = null; else { a = { a, wi: getW(L.apply(P, W.w, a, 0)) }; } W.act[c] = a; } return a; };
@@ -136,7 +136,7 @@ function solveTime(lv, o = {}){
   res.path = path; res.acts = acts; res.finalW = worlds[nW[end]].w; return res;
 }
 /* kambarys be nurodyto daikto (spąstų patikrai): sūris išimamas iš žemėlapio, kiti daiktai – iš sąrašų */
-function without(lv, t, i){ const v = JSON.parse(JSON.stringify(lv)); if(t === 'cheese'){ let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === 'S' && k++ === i ? '.' : ch).join('')); } else if(t === 'push'){ let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === 'B' && k++ === i ? '.' : ch).join('')); } else v[t === 'rope' ? 'ropes' : t === 'cable' ? 'cables' : t + 'es'].splice(i, 1); return v; }
+function without(lv, t, i){ const v = JSON.parse(JSON.stringify(lv)); if(t === 'cheese'){ let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === 'S' && k++ === i ? '.' : ch).join('')); } else if(t === 'push' || t === 'roll'){ const C = t === 'push' ? 'B' : 'W'; let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === C && k++ === i ? '.' : ch).join('')); } else v[t === 'rope' ? 'ropes' : t === 'cable' ? 'cables' : t + 'es'].splice(i, 1); return v; }
 function map(lv, times, w){ const P = L.parse(lv); w = w || L.world0(P); const obs0 = L.obstacles(P, w);
   const one = t => { const obs = L.withCat(obs0, P.cat, t), rows = []; for(let j = 0; j < NZ; j += 2){ let s = ''; for(let i = 0; i < NX; i++){ const x = gx(i), z = gz(j); let ch = L.solid(obs, [], x, z, 0.01) ? '#' : L.lit(obs, P.lamps, L.onAt(P, w, x, z, null), x, z, t) ? '.' : ' ';
       for(const o of obs) if(Math.abs(o[1] - x) < 0.3 && Math.abs(o[2] - z) < 0.3 && ch === '#') ch = o[6] === 'B' ? 'B' : o[6] === 'S' ? 'S' : o[6] === '=' ? '=' : o[6] === 'cat' ? 'C' : o[6] === 'X' ? 'X' : '#';

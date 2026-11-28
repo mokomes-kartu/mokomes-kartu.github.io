@@ -2,7 +2,7 @@
    Tą patį failą naudoja ir žaidimas (slepynes.js), ir kambarių tikrintuvas, todėl patikrinti kambariai žaidime elgiasi lygiai taip pat.
    Kambarys – 9 × 15 langelių (langelis 1 × 1). Žemėlapio ženklai:
      .  grindys      #  dėžė           O  vaza (kolona)     =  žemas darbastalis (šviesos neužstoja)
-     X  siena        B  stumiama dėžė  S  sūris (galima pragraužti)
+     X  siena        B  stumiama dėžė  S  sūris (galima pragraužti)   W  sūrio ratas (pastumtas rieda, kol į ką nors atsitrenkia)
      M  pelytės pradžia               T  dažų tūbelė        g  grotelės grindyse (pelytė pereina, dėžės ant jų užstumti negalima)
    Durys visada viršuje per vidurį. Kiti dalykai aprašomi atskirai: lamps (lempos; blink: [dega s, nedega s] – žybsi; off – iš pradžių išjungta),
    switches ([c, r, [lempų nr.]] – jungiklis perjungia lempas), buttons ([c, r, [lempų nr.]] – grindų mygtukas: lempos nedega, kol ant jo stovi dėžė ar pelytė),
@@ -14,26 +14,26 @@ const RW = 4.5, RL = 7.5, COLS = 9, ROWS = 15, MR = 0.32, SPEED = 3.4, EYE = 0.3
 const T_SEE = 0.75, T_HIDE = 0.5, T_GNAW = 1.0, T_CAT = 0.45, CAT_EYE = 1.0;          /* per kiek laiko lempa pastebi, per kiek juosta ištuštėja, kiek trunka graužimas */
 const REACH = 1.12, SIDE = 0.46, NEAR = 0.85, CAT_R = 0.45, CAT_TOUCH = CAT_R + MR + 0.08;
 const cx = c => c - 4, cz = r => r - 7;
-const SHAPE = { "#": ["b", 0.92, 0.92, 1.7], X: ["b", 1, 1, 2.6], "=": ["b", 1, 1, 0.6], O: ["c", 0.42, 1.8], B: ["b", 0.9, 0.9, 1.5], S: ["b", 1, 1, 1.7], sack: ["c", 0.45, 1.4], cat: ["c", CAT_R, 1.3] };
+const SHAPE = { "#": ["b", 0.92, 0.92, 1.7], X: ["b", 1, 1, 2.6], "=": ["b", 1, 1, 0.6], O: ["c", 0.42, 1.8], B: ["b", 0.9, 0.9, 1.5], S: ["b", 1, 1, 1.7], W: ["c", 0.44, 1.3], sack: ["c", 0.45, 1.4], cat: ["c", CAT_R, 1.3] };
 /* kliūtis: ["b", x, z, plotis, gylis, aukštis, rūšis, nr.] arba ["c", x, z, spindulys, aukštis, rūšis, nr.] */
 function ob(kind, x, z, id){ const s = SHAPE[kind]; return s[0] === "b" ? ["b", x, z, s[1], s[2], s[3], kind, id] : ["c", x, z, s[1], s[2], kind, id]; }
 function parse(lv){
-  const P = { fixed: [], boxes: [], cheese: [], tubes: [], grates: [], start: [0, 6.5], ropes: lv.ropes || [], cables: lv.cables || [], switches: lv.switches || [], buttons: lv.buttons || [], timers: lv.timers || [], lamps: lv.lamps || [], cat: lv.cat || null };
+  const P = { fixed: [], boxes: [], wheels: [], cheese: [], tubes: [], grates: [], start: [0, 6.5], ropes: lv.ropes || [], cables: lv.cables || [], switches: lv.switches || [], buttons: lv.buttons || [], timers: lv.timers || [], lamps: lv.lamps || [], cat: lv.cat || null };
   lv.map.forEach((row, r) => { for(let c = 0; c < COLS; c++){ const ch = row[c];
-    if(ch === "#" || ch === "X" || ch === "=" || ch === "O") P.fixed.push(ob(ch, cx(c), cz(r))); else if(ch === "B") P.boxes.push([c, r]); else if(ch === "S") P.cheese.push([c, r]);
+    if(ch === "#" || ch === "X" || ch === "=" || ch === "O") P.fixed.push(ob(ch, cx(c), cz(r))); else if(ch === "B") P.boxes.push([c, r]); else if(ch === "W") P.wheels.push([c, r]); else if(ch === "S") P.cheese.push([c, r]);
     else if(ch === "T") P.tubes.push([cx(c), cz(r)]); else if(ch === "M") P.start = [cx(c), cz(r)]; else if(ch === "g") P.grates.push([c, r]); } });
   return P;
 }
 /* kambario būsena: kur stumiamos dėžės, kuris sūris dar sveikas, kurios virvės nugraužtos, kurios lempos įjungtos (on) ir kurių kabelis nugraužtas (dead) */
-const world0 = P => ({ boxes: P.boxes.map(b => b.slice()), cheese: P.cheese.map(() => true), ropes: P.ropes.map(() => false), on: P.lamps.map(L => !L.off), dead: P.lamps.map(() => false), tmr: P.timers.map(() => -1) });
+const world0 = P => ({ boxes: P.boxes.map(b => b.slice()), wheels: P.wheels.map(b => b.slice()), cheese: P.cheese.map(() => true), ropes: P.ropes.map(() => false), on: P.lamps.map(L => !L.off), dead: P.lamps.map(() => false), tmr: P.timers.map(() => -1) });
 /* ar mygtukas nuspaustas: ant jo stovi dėžė arba pelytė (x, z) */
-const pressed = (P, w, i, x, z) => { const b = P.buttons[i]; return w.boxes.some(q => q[0] === b[0] && q[1] === b[1]) || (x !== undefined && Math.abs(x - cx(b[0])) < 0.5 && Math.abs(z - cz(b[1])) < 0.5); };
+const pressed = (P, w, i, x, z) => { const b = P.buttons[i]; return w.boxes.some(q => q[0] === b[0] && q[1] === b[1]) || (w.wheels || []).some(q => q[0] === b[0] && q[1] === b[1]) || (x !== undefined && Math.abs(x - cx(b[0])) < 0.5 && Math.abs(z - cz(b[1])) < 0.5); };
 /* kurios lempos iš tikrųjų šviečia, kai pelytė stovi taške (x, z) laiku t (t === null – žybsinti lempa laikoma degančia) */
 function onAt(P, w, x, z, t){ const on = P.lamps.map((L, i) => w.on[i] && !w.dead[i] && !(L.blink && t !== null && t !== undefined && (t + (L.blink[2] || 0)) % (L.blink[0] + L.blink[1]) >= L.blink[0]));
   P.buttons.forEach((b, i) => { if(pressed(P, w, i, x, z)) for(const k of b[2]) on[k] = false; });
   if(t !== null && t !== undefined) P.timers.forEach((b, i) => { if(t < w.tmr[i]) for(const k of b[2]) on[k] = false; }); return on; }
 function obstacles(P, w){
-  const o = P.fixed.slice(); w.boxes.forEach((b, i) => o.push(ob("B", cx(b[0]), cz(b[1]), i))); P.cheese.forEach((s, i) => { if(w.cheese[i]) o.push(ob("S", cx(s[0]), cz(s[1]), i)); });
+  const o = P.fixed.slice(); w.boxes.forEach((b, i) => o.push(ob("B", cx(b[0]), cz(b[1]), i))); (w.wheels || []).forEach((b, i) => o.push(ob("W", cx(b[0]), cz(b[1]), i))); P.cheese.forEach((s, i) => { if(w.cheese[i]) o.push(ob("S", cx(s[0]), cz(s[1]), i)); });
   P.ropes.forEach((q, i) => { if(w.ropes[i]) o.push(ob("sack", cx(q[2]), cz(q[3]), i)); }); return o;
 }
 const lampAngle = (L, t) => L.a + (L.rot || 0) * t + (L.sw ? L.sw[0] * Math.sin(L.sw[1] * t) : 0), lampH = (L, t) => L.h + (L.hv ? L.hv[0] * Math.sin(L.hv[1] * t) : 0);
@@ -91,6 +91,7 @@ function action(P, w, x, z){
   /* pirmenybė veiksmui, kurį galima atlikti: jei arčiausia dėžė įremta, o šalia yra kita, kurią galima pastumti – stumiama ši */
   let best = null; const take = (a, d) => { if(!best || (a.ok && !best.ok) || (a.ok === best.ok && d < best.d)){ best = a; best.d = d; } };
   w.boxes.forEach((b, i) => { const f = facing(x, z, cx(b[0]), cz(b[1])); if(f) take({ type: "push", i, dc: f[0], dr: f[1], ok: cellFree(P, w, b[0] + f[0], b[1] + f[1]) }, f[2]); });
+  (w.wheels || []).forEach((b, i) => { const f = facing(x, z, cx(b[0]), cz(b[1])); if(f) take({ type: "roll", i, dc: f[0], dr: f[1], ok: cellFree(P, w, b[0] + f[0], b[1] + f[1]) }, f[2]); });
   P.cheese.forEach((s, i) => { if(!w.cheese[i]) return; const f = facing(x, z, cx(s[0]), cz(s[1])); if(f) take({ type: "cheese", i, ok: true }, f[2]); });
   P.ropes.forEach((q, i) => { if(w.ropes[i]) return; const d = Math.hypot(cx(q[0]) - x, cz(q[1]) - z); if(d <= NEAR) take({ type: "rope", i, ok: true }, d); });
   P.cables.forEach((k, i) => { if(w.dead[k[2]]) return; const d = Math.hypot(cx(k[0]) - x, cz(k[1]) - z); if(d <= NEAR) take({ type: "cable", i, ok: true }, d); });
@@ -99,8 +100,8 @@ function action(P, w, x, z){
   return best;
 }
 function apply(P, w, a, t){
-  const n = { boxes: w.boxes.map(b => b.slice()), cheese: w.cheese.slice(), ropes: w.ropes.slice(), on: w.on.slice(), dead: w.dead.slice(), tmr: w.tmr.slice() };
-  if(a.type === "push"){ n.boxes[a.i][0] += a.dc; n.boxes[a.i][1] += a.dr; } else if(a.type === "cheese") n.cheese[a.i] = false; else if(a.type === "rope") n.ropes[a.i] = true; else if(a.type === "cable") n.dead[P.cables[a.i][2]] = true;
+  const n = { boxes: w.boxes.map(b => b.slice()), wheels: (w.wheels || []).map(b => b.slice()), cheese: w.cheese.slice(), ropes: w.ropes.slice(), on: w.on.slice(), dead: w.dead.slice(), tmr: w.tmr.slice() };
+  if(a.type === "push"){ n.boxes[a.i][0] += a.dc; n.boxes[a.i][1] += a.dr; } else if(a.type === "roll"){ const q = n.wheels[a.i]; while(cellFree(P, n, q[0] + a.dc, q[1] + a.dr)){ q[0] += a.dc; q[1] += a.dr; } } else if(a.type === "cheese") n.cheese[a.i] = false; else if(a.type === "rope") n.ropes[a.i] = true; else if(a.type === "cable") n.dead[P.cables[a.i][2]] = true;
   else if(a.type === "switch") for(const k of P.switches[a.i][2]) n.on[k] = !n.on[k]; else if(a.type === "timer") n.tmr[a.i] = (t || 0) + P.timers[a.i][3];
   return n;
 }

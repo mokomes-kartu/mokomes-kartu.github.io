@@ -29,7 +29,18 @@ Visos naudoja tą pačią logiką kaip žaidimas (`/seseliu-dirbtuve/slepynes-lo
 
 ## 4 aukštas „Graužimo grandinės“ (2026-11-28)
 - `hand4.js` – 4 aukšto kambariai; greita patikra `node t4.js <nr.> [plan]` (įskaitant tūbelių pasiekiamumą), `wmap.js <nr.> '<pasaulis>'` – apšvietimas pasirinktoje būsenoje.
-- Nauji laukai (tik tikrintuvui, į žaidimą neįrašomi): `decoys` – daikto graužti nereikia, bet be jo kambarys neįveikiamas (jis – šešėlis, pvz., 4-1 vidurinis sūris); `traps` – veiksmą padarius kambarys tampa neįveikiamas (pvz., 4-5 maišas užtveria taką). `pick.js` juos tikrina, o įprasta „ar būtinas“ patikra jiems netaikoma.
+- Nauji laukai (tik tikrintuvui, į žaidimą neįrašomi): `decoys` – daikto graužti nereikia, bet be jo kambarys neįveikiamas (jis – šešėlis); `traps` – veiksmą padarius kambarys tampa neįveikiamas (pvz., 4-5 maišas užtveria taką). `pick.js` juos tikrina, o įprasta „ar būtinas“ patikra jiems netaikoma.
 - `solver.js`: `without(lv, tipas, nr.)` – kambarys be daikto; `solveStatic` priima `world0` (pradėti nuo pakeisto pasaulio).
 - Lempos sukimosi greitis (`rot`) į kambarių failą rašomas tiksliai, kad periodas liktų sveikas pustakčių skaičius.
-- Pastaba dizainui: siauras plyšys sienoje šviesą praleidžia tik siauru vėduoklės ruožu; kad jis ką nors užtvertų, lempa turi būti visai prie plyšio arba šviesa turi kristi tiesiai ant reikalingos vietos (4-1 – ant vietos, iš kurios graužiamas kitas sūris).
+- Pastaba dizainui: siauras plyšys sienoje šviesą praleidžia tik siauru vėduoklės ruožu; kad jis ką nors užtvertų, lempa turi būti visai prie plyšio arba šviesa turi kristi tiesiai ant reikalingos vietos (pirmojoje 4-1 versijoje – ant vietos, iš kurios graužiamas kitas sūris).
+
+## 4 aukštas perdarytas (2026-11-28, vakaras)
+Vaikams pirmoji versija buvo per lengva („vienas veiksmas ir pereini“). Nauji reikalavimai kiekvienam kambariui: ≥ 6 veiksmai (ar ridenimai), keli susiję daiktai, bent vienas viliojantis klaidingas ėjimas, o po pagrindinio veiksmo viršutinėje dalyje vis dar reikia šešėlių.
+- Nauja mechanika – sūrio ratas `W` (slepynes-logika.js): pastumtas rieda, kol atsitrenkia; spaudžia mygtukus kaip dėžė. Tikrintuve – veiksmas `roll` (akimirksniu), `isTimeAct` jį skaičiuoja.
+- `arena4.js <šablonas> <bandymų> <sėkla> [minGylis] [minKlaidingų]` – apatinės arenos galvosūkių paieška tikru tikrintuvu (šablonai s3, s3e, s3b, ice, ice2, ropes, cab, cab2); `deep.js` – gylis ir klaidingi ėjimai plano kelyje (`node deep.js 4 <nr.>`); `rank4.js`, `show4.js` – kandidatų peržiūra.
+- Viršutinė dalis po arenos: `upsearch.js` (statinė lempa + dėžės, kiekviena dėžė būtina), `upper.js` (ar reikia šešėlių), `uptime.js` ir `upsearchT.js` (su judančia lempa).
+- Patirtis: vien šluojantis prožektorius viršuje beveik niekada nepriverčia slėptis (prabėgama tarp mostų) – tinka tik kartu su statine lempa ir dėžių šešėliais (4-2, 4-4).
+- Švyturys (sukasi `rot`): šešėlių vietos nuo jo nekinta (lempa vietoje), keičiasi tik šviesos kryptis. Jei šviesa koridoriumi bėga ta pačia kryptimi kaip pelytė – lengva; priešinga kryptimi – reikia sustojimų. Suolai `=` šviesos beveik neužstoja, bet langeliai visai prie jų (toliau nuo lempos) būna šešėlyje.
+- Laiko „langais“ pagrįstas daikto būtinumas (palankiausiu vertinimu) sunkiai pasiekiamas – tvirčiau, kai daiktas būtinas dėl statinės lempos (4-5: maišas uždengia graužimo vietą nuo žemos rytų lempos) arba dėl užtvėrimo.
+- Žaidime pataisyta: kambarį perkuriant buvo kviečiamas `material.dispose()`, o rato modelis turi kelias medžiagas – 4-2 lūždavo pradedant iš naujo. Dabar išvalomos visos medžiagos.
+- Botui tik vienam aukštui: planus galima sugeneruoti tik to aukšto kambariams (kiti – null), indeksai lieka tie patys (4 aukštas – 30–34).
