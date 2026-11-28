@@ -310,6 +310,7 @@ h2{font-family:var(--f-display);font-weight:800;font-size:26px;margin:0}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 </style>
+<script src="/bendra/stat.js" defer></script>
 </head>
 <body>
 
@@ -1212,6 +1213,7 @@ const LEARN = [
   function showResult(){
     const total = state.results.length, right = state.results.filter(r => r.ok).length;
     const g = gradeOf(right, total);
+    if(window.MKSTAT) window.MKSTAT.ev("rezultatas", { zaidimas: "netaisyklingieji-veiksmazodziai", pazymys: g, teisingai: right, is: total });
     $("gNum").textContent = g;
     $("gSub").textContent = `${right} iš ${total} teisingai`;
     $("gNote").textContent = noteFor(g);

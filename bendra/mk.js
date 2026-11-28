@@ -156,6 +156,7 @@ MK.starsFor = (ok, total) => ok / total >= 0.85 ? 3 : ok / total >= 0.6 ? 2 : 1;
 MK.best = function(game, level, stars){
   const all = MK.get("mk-" + game, {});
   if(stars != null && stars > (all[level] || 0)){ all[level] = stars; MK.set("mk-" + game, all); }
+  if(stars != null && window.MKSTAT) window.MKSTAT.ev("rezultatas", { zaidimas: game, lygis: String(level), zvaigzdutes: stars });
   return all;
 };
 
