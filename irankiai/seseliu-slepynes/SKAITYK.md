@@ -26,3 +26,10 @@ Visos naudoja tą pačią logiką kaip žaidimas (`/seseliu-dirbtuve/slepynes-lo
 - `check.js`, `pick.js`, `plans.js`, `bot.js` tokius kambarius atpažįsta patys (`isTimeAct`). Botas eina pagal laiką, o veiksmą spaudžia atėjus jo laikui.
 - 3-8 „Slėptuvė iš dviejų dėžių“: durų lempa + iš šono šluojantis prožektorius. Derinant paaiškėjo: jei prožektoriaus mostas daug platesnis už spindulį, užtenka vienos dėžės (prabėgama); jei siauresnis – nebeįveikiama net su slėptuve. Tinka tik siaura juosta (mostas ≈ spindulio pusplotis + 0,15); patikrinta (0,5; 0,65), (0,55; 0,7), (0,6; 0,75).
 - Dėl šio kambario pakeista `action` (slepynes-logika.js): jei arčiausia dėžė įremta, o greta yra kita, kurią galima pastumti, – stumiama ši. Visi 34 kambariai po pakeitimo patikrinti iš naujo.
+
+## 4 aukštas „Graužimo grandinės“ (2026-11-28)
+- `hand4.js` – 4 aukšto kambariai; greita patikra `node t4.js <nr.> [plan]` (įskaitant tūbelių pasiekiamumą), `wmap.js <nr.> '<pasaulis>'` – apšvietimas pasirinktoje būsenoje.
+- Nauji laukai (tik tikrintuvui, į žaidimą neįrašomi): `decoys` – daikto graužti nereikia, bet be jo kambarys neįveikiamas (jis – šešėlis, pvz., 4-1 vidurinis sūris); `traps` – veiksmą padarius kambarys tampa neįveikiamas (pvz., 4-5 maišas užtveria taką). `pick.js` juos tikrina, o įprasta „ar būtinas“ patikra jiems netaikoma.
+- `solver.js`: `without(lv, tipas, nr.)` – kambarys be daikto; `solveStatic` priima `world0` (pradėti nuo pakeisto pasaulio).
+- Lempos sukimosi greitis (`rot`) į kambarių failą rašomas tiksliai, kad periodas liktų sveikas pustakčių skaičius.
+- Pastaba dizainui: siauras plyšys sienoje šviesą praleidžia tik siauru vėduoklės ruožu; kad jis ką nors užtvertų, lempa turi būti visai prie plyšio arba šviesa turi kristi tiesiai ant reikalingos vietos (4-1 – ant vietos, iš kurios graužiamas kitas sūris).

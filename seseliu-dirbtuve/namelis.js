@@ -8,8 +8,13 @@ const REWARD = [0, 20, 40, 70], FLOOR_DONE = 100, FLOOR_STARS = 200, TUBE = 5, T
 const ITEMS = [["kilimelis", 60, "l"], ["vazonas", 90, "l"], ["pastas", 120, "l"], ["takelis", 150, "l"], ["suoliukas", 180, "l"], ["lysve", 200, "l"], ["zibintas", 220, "l"], ["tvorele", 250, "l"], ["girlianda", 300, "l"], ["medis", 350, "l"], ["supynes", 450, "l"], ["baseinas", 500, "l"], ["masina", 900, "l"],
   ["kilimas", 120, "v"], ["augalas", 130, "v"], ["lova", 150, "v"], ["uzuolaidos", 150, "v"], ["stalas", 160, "v"], ["laikrodis", 180, "v"], ["paveikslas", 200, "v"], ["lentyna", 220, "v"], ["lempa", 240, "v"], ["fotelis", 320, "v"], ["komoda", 350, "v"], ["akvariumas", 400, "v"], ["molbertas", 400, "v"], ["televizorius", 450, "v"], ["saldytuvas", 500, "v"]];
 /* floors: [{ id, n }] – aukštai ir kambarių skaičius; rooms: { "1-3": žvaigždutės } */
-function earned(floors, rooms){ let s = 0; for(const f of floors){ let done = 0, three = 0; for(let i = 1; i <= f.n; i++){ const v = rooms[f.id + "-" + i] || 0; s += REWARD[v] || 0; if(v) done++; if(v === 3) three++; } if(f.id !== "b"){ if(done === f.n) s += FLOOR_DONE; if(three === f.n) s += FLOOR_STARS; } } return s; }
-const balance = (floors, rooms, S) => earned(floors, rooms) + (S.extra || 0) - (S.spent || 0);
+/* aukšto premija dabar (visi aukšto kambariai įveikti – 100, visi trimis žvaigždutėmis – dar 200); bandomiesiems netaikoma */
+function premNow(f, rooms){ if(f.id === "b") return 0; let done = 0, three = 0; for(let i = 1; i <= f.n; i++){ const v = rooms[f.id + "-" + i] || 0; if(v) done++; if(v === 3) three++; } return (done === f.n ? FLOOR_DONE : 0) + (three === f.n ? FLOOR_STARS : 0); }
+/* uždirbta: kambariai pagal geriausią rezultatą + aukštų premijos. Gauta premija išsaugoma (S.prem), kad aukštą papildžius naujais kambariais ji nedingtų */
+function earned(floors, rooms, S){ const pr = (S && S.prem) || {}; let s = 0; for(const f of floors){ for(let i = 1; i <= f.n; i++) s += REWARD[rooms[f.id + "-" + i] || 0] || 0; s += Math.max(premNow(f, rooms), pr[f.id] || 0); } return s; }
+/* įsiminti gautas premijas (kviečiama įveikus kambarį); grąžina, ar kas nors pasikeitė */
+function keepPrem(floors, rooms, S){ S.prem = S.prem || {}; let ch = false; for(const f of floors){ const p = premNow(f, rooms); if(p > (S.prem[f.id] || 0)){ S.prem[f.id] = p; ch = true; } } return ch; }
+const balance = (floors, rooms, S) => earned(floors, rooms, S) + (S.extra || 0) - (S.spent || 0);
 const tubeValue = fid => fid === "b" ? 2 * TUBE : TUBE * (+fid || 1);
 const ripe = (S, rid, i, now) => !(S.tb && S.tb[rid] && S.tb[rid][i] > now - TUBE_MS);
 /* rūbai: [id, vieta (top – marškinėliai ar suknelė, shoes, scarf, hat), kaina, kam (b – peliukui, g – pelytei, * – abiem), išvaizda] */
@@ -98,5 +103,5 @@ function build(THREE, place, own){
   }
   return root;
 }
-window.MK_NAMAS = { ITEMS, WEAR, SLOTS, DEF, wearOf, worn, hasWear, outfit, REWARD, FLOOR_DONE, FLOOR_STARS, TUBE_MS, earned, balance, tubeValue, ripe, price, build };
+window.MK_NAMAS = { ITEMS, WEAR, SLOTS, DEF, wearOf, worn, hasWear, outfit, REWARD, FLOOR_DONE, FLOOR_STARS, TUBE_MS, earned, keepPrem, balance, tubeValue, ripe, price, build };
 })();

@@ -56,7 +56,7 @@ const INSTANT = { push: 1, switch: 1, timer: 1 }, GNAW_T = Math.round(L.T_GNAW /
 function solveStatic(lv, o = {}){
   const P = L.parse(lv), LIM = o.LIM || blinkLIM(P, o.opt), maxD = o.maxDepth === undefined ? 8 : o.maxDepth, maxS = o.maxStates || 3000, seen = new Set();
   const S = P.timers.length ? (o.opt ? Math.ceil(P.timers[0][3] / HT) + 2 : Math.floor((P.timers[0][3] - 0.4) / HT)) : 0, fc = new Map(), FF = w => { const k = JSON.stringify(w); let v = fc.get(k); if(!v){ const Fon = fields(P, w, o); v = [Fon, S ? fields(P, w, Object.assign({ win: true }, o)) : Fon]; if(fc.size > 600) fc.clear(); fc.set(k, v); } return v; };
-  let queue = [{ w: L.world0(P), seeds: [{ c: cellOf(P.start), m: 0, left: 0 }], d: 0, prev: null }], count = 0;
+  let queue = [{ w: o.world0 || L.world0(P), seeds: [{ c: cellOf(P.start), m: 0, left: 0 }], d: 0, prev: null }], count = 0;
   for(let h = 0; h < queue.length; h++){ const nd = queue[h], [Fon, Foff] = FF(nd.w), Sn = Math.max(0, ...nd.seeds.map(q => Math.min(S, q.left || 0))), R = reachT(Fon, Foff, nd.seeds, LIM, Sn), m0 = R.m[0]; let sig = 0, rest = 0; for(let c = 0; c < N; c++) if(m0[c] === 0){ sig = (sig * 31 + c) >>> 0; rest++; }
     const sd = nd.seeds[0], key = JSON.stringify(nd.w) + '|' + (rest ? sig + ':' + rest : 's' + sd.c + ':' + sd.m) + (sd.left ? '|T' + sd.c + ':' + sd.left : ''); if(seen.has(key)) continue; seen.add(key); if(++count > maxS) return { ok: false, over: true, states: count };
     let gl = -1; for(let l = Sn; l >= 0 && gl < 0; l--) for(let c = 0; c < N; c++) if(R.m[l][c] < LIM && L.atDoor(X(c), Z(c))){ gl = l; break; }
@@ -135,6 +135,8 @@ function solveTime(lv, o = {}){
   for(let q = 1; q < chain.length; q++){ const a = chain[q - 1], b = chain[q], pt = [X(nC[b]), Z(nC[b])]; if(nP[b] & 1){ const A = worlds[nW[a]].act[nC[a]].a; acts.push({ s: nS[a], type: A.type, i: A.i, dc: A.dc || 0, dr: A.dr || 0 }); } for(let k = nS[a]; k < nS[b]; k++) path.push(pt); }
   res.path = path; res.acts = acts; res.finalW = worlds[nW[end]].w; return res;
 }
+/* kambarys be nurodyto daikto (spąstų patikrai): sūris išimamas iš žemėlapio, kiti daiktai – iš sąrašų */
+function without(lv, t, i){ const v = JSON.parse(JSON.stringify(lv)); if(t === 'cheese'){ let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === 'S' && k++ === i ? '.' : ch).join('')); } else if(t === 'push'){ let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === 'B' && k++ === i ? '.' : ch).join('')); } else v[t === 'rope' ? 'ropes' : t === 'cable' ? 'cables' : t + 'es'].splice(i, 1); return v; }
 function map(lv, times, w){ const P = L.parse(lv); w = w || L.world0(P); const obs0 = L.obstacles(P, w);
   const one = t => { const obs = L.withCat(obs0, P.cat, t), rows = []; for(let j = 0; j < NZ; j += 2){ let s = ''; for(let i = 0; i < NX; i++){ const x = gx(i), z = gz(j); let ch = L.solid(obs, [], x, z, 0.01) ? '#' : L.lit(obs, P.lamps, L.onAt(P, w, x, z, null), x, z, t) ? '.' : ' ';
       for(const o of obs) if(Math.abs(o[1] - x) < 0.3 && Math.abs(o[2] - z) < 0.3 && ch === '#') ch = o[6] === 'B' ? 'B' : o[6] === 'S' ? 'S' : o[6] === '=' ? '=' : o[6] === 'cat' ? 'C' : o[6] === 'X' ? 'X' : '#';
@@ -143,4 +145,4 @@ function map(lv, times, w){ const P = L.parse(lv); w = w || L.world0(P); const o
   const ms = (times || [0]).map(one); return ms[0].map((r, k) => ms.map(m => m[k]).join('  ')).join('\n'); }
 /* ar pradžios vieta visada saugi (nei lempos, nei katino žvilgsnio) */
 function startSafe(lv){ const P = L.parse(lv), w = L.world0(P), obs = L.obstacles(P, w), dyn = isDyn(P); for(let t = 0; t < (dyn ? 60 : 0.1); t += 0.15){ const cat = P.cat ? L.catPos(P.cat, t) : null, ob2 = L.withCat(obs, P.cat, t); for(const [dx, dz] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]){ const x = P.start[0] + dx, z = P.start[1] + dz; if(Math.abs(x) > 4.2 || Math.abs(z) > 7.2) continue; if(L.lit(ob2, P.lamps, L.onAt(P, w, x, z, dyn ? t : null), x, z, t) || (cat && L.catSees(obs, P.cat, cat, x, z))) return false; } } return true; }
-module.exports = { L, solveTime, periodOf, speedFor, isTimeAct, startSafe, blinkLIM, pathBFS, reachT, solveStatic, solveDyn, fields, reach, goalOf, map, isDyn, cellOf, X, Z, N, NX, NZ, HT, gx, gz };
+module.exports = { L, without, solveTime, periodOf, speedFor, isTimeAct, startSafe, blinkLIM, pathBFS, reachT, solveStatic, solveDyn, fields, reach, goalOf, map, isDyn, cellOf, X, Z, N, NX, NZ, HT, gx, gz };

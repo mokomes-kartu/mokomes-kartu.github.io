@@ -210,7 +210,7 @@ function fail(msg){ st.fails++; MK.sfx.bad(); reset(); say(msg, "bad"); st.msgT 
 function win(){
   st.over = true; const R = st.R, idx = st.idx, n = st.P.tubes.length, stars = st.fails === 0 && st.got >= n ? 3 : st.fails <= 2 ? 2 : 1, nx = ROOMS[idx + 1];
   /* atlygis: skirtumas iki geriausio rezultato, aukšto premija (jei ką tik užbaigtas aukštas) ir šiame kambaryje surinktų tūbelių pinigėliai */
-  const prev = prog()[R.id] || 0, e0 = NM.earned(FL, prog()); saveRoom(R.id, stars); const gain = NM.earned(FL, prog()) - e0, roomC = Math.max(0, NM.REWARD[stars] - NM.REWARD[prev]), earn = { room: roomC, bonus: gain - roomC, tubes: st.tubeCoins, total: gain + st.tubeCoins };
+  const prev = prog()[R.id] || 0, e0 = NM.earned(FL, prog(), nst()); saveRoom(R.id, stars); const S1 = nst(); if(NM.keepPrem(FL, prog(), S1)) nsave(S1); const gain = NM.earned(FL, prog(), S1) - e0, roomC = Math.max(0, NM.REWARD[stars] - NM.REWARD[prev]), earn = { room: roomC, bonus: gain - roomC, tubes: st.tubeCoins, total: gain + st.tubeCoins };
   SD.result({ stars, title: X.won, lines: [X.wonL[stars - 1], X.res(st.got, n, st.fails)].concat(earn.total > 0 ? [X.earn(earn, CN)] : [], stars < 3 ? [X.hint3] : []), again: () => nx ? startRoom(idx + 1) : showPicker(), againT: nx ? X.next : X.rooms, menu: () => showPicker(), menuT: X.rooms });
   if(stars === 3) startDance();
 }
