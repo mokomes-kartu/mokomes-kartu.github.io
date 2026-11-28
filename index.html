@@ -168,6 +168,25 @@ footer .sig{font:700 22px/1 var(--f-pen);color:var(--pen)}
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
 .fstip{position:relative;display:grid;gap:3px;max-width:720px;margin:4px auto 10px;padding:10px 46px 10px 14px;border-radius:12px;background:#fff8dc;box-shadow:inset 0 0 0 2px #e2c35a;font:600 15px/1.4 system-ui,sans-serif;color:#121a33}.fstip>b{font-weight:800}.fstip button{position:absolute;right:6px;top:6px;width:36px;height:36px;border:0;border-radius:8px;background:transparent;font:800 17px/1 system-ui;cursor:pointer;color:inherit}
+
+/* dalykų plytelės: telefone po dvi eilėje */
+.subs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:12px}
+@media (min-width:700px){.subs{grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}}
+.sub{position:relative;display:flex;flex-direction:column;gap:6px;padding:12px;background:var(--card);border:2.5px solid var(--line);text-decoration:none;color:inherit}
+.sub .sym{display:grid;place-items:center;align-self:flex-start;min-width:52px;height:46px;padding:0 8px;background:var(--tc);color:var(--tink);font:700 22px/1 var(--f-pen)}
+.sub b{font:800 17px/1.15 var(--f-display);letter-spacing:-.01em;margin-top:2px}
+.sub .cnt{display:flex;align-items:center;gap:6px;margin-top:auto;color:var(--ink-soft);font-weight:700;font-size:13.5px}
+.sub .cnt img{width:24px;height:24px;border-radius:7px;margin-right:-9px;box-shadow:0 0 0 2px var(--card)}
+.sub .cnt img:last-of-type{margin-right:3px}
+.sub .one{display:flex;align-items:center;gap:7px;margin-top:auto;font-weight:800;font-size:13.5px;line-height:1.2}
+.sub .one img{flex:none;width:28px;height:28px;border-radius:8px}
+.sub .stars{position:absolute;top:10px;right:10px;font-weight:800;font-size:13px;color:var(--ink-soft)}
+body[data-tier="A"] .sub{border-radius:26px;box-shadow:0 7px 0 rgba(18,26,51,.2);border-color:transparent}body[data-tier="A"] .sub .sym{border-radius:20px;font-family:var(--f-kid);font-size:22px}body[data-tier="A"] .sub b{font-family:var(--f-kid)}
+body[data-tier="B"] .sub{border-radius:10px;box-shadow:6px 6px 0 var(--line)}body[data-tier="B"] .sub .sym{border-radius:8px;border:2px solid #121a33}
+body[data-tier="C"] .sub{border-radius:18px;border-width:1.5px;box-shadow:0 22px 40px -30px var(--tc)}body[data-tier="C"] .sub .sym{border-radius:14px;background:var(--dark-tile);color:var(--tc)}
+.crumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 0}
+.others{display:grid;gap:10px}.other{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--card);border:1.5px dashed var(--grid-strong);text-decoration:none;color:inherit;font-weight:800}.other img{width:44px;height:44px;border-radius:11px}.other small{margin-left:auto;padding:4px 10px;border-radius:999px;background:var(--paper);border:1.5px solid var(--grid-strong);font-weight:800;color:var(--ink-soft);white-space:nowrap}
+body[data-tier="A"] .other{border-radius:18px}body[data-tier="B"] .other{border-radius:8px}body[data-tier="C"] .other{border-radius:14px}
 </style>
 </head>
 <body>
@@ -211,9 +230,12 @@ footer .sig{font:700 22px/1 var(--f-pen);color:var(--pen)}
       </div>
     </section>
     <div class="mystat" id="myStat" hidden></div>
-    <h2 class="sec-title" id="gamesTitle">Jau galima žaisti</h2>
+    <h2 class="sec-title" id="gamesTitle">Pasirink dalyką</h2>
+    <div class="subs" id="subs"></div>
     <div class="games" id="games"></div>
-    <h2 class="sec-title">Netrukus</h2>
+    <h2 class="sec-title" id="otherTitle" hidden></h2>
+    <div class="others" id="others" hidden></div>
+    <h2 class="sec-title" id="soonTitle">Netrukus</h2>
     <ul class="soon" id="soon"></ul>
   </main>
 
@@ -296,38 +318,53 @@ footer .sig{font:700 22px/1 var(--f-pen);color:var(--pen)}
     $("myStat").hidden = !total;
     $("myStat").innerHTML = `<span>⭐ Iš viso surinkta: <b>${total}</b></span><span>Išbandyta žaidimų: <b>${played}</b> iš ${GAMES.length}</span>`;
   }
-  function renderClass(n){
+  /* lietuviškas daugiskaitos linksnis: 1 žaidimas, 2 žaidimai, 10 žaidimų */
+  const nZ = k => k + " " + (k % 10 === 1 && k % 100 !== 11 ? "žaidimas" : k % 10 >= 2 && k % 10 <= 9 && (k % 100 < 10 || k % 100 > 20) ? "žaidimai" : "žaidimų");
+  function renderClass(n, sub){
     const t = tierOf(n);
     document.body.dataset.tier = t.id;
     const tc = COLORS[n - 1], tink = DARK_TEXT.has(n) ? "#121a33" : "#ffffff";
     document.body.style.setProperty("--tc", tc);
     document.body.style.setProperty("--tink", tink);
     document.body.style.setProperty("--tcText", t.id === "C" ? tc : "var(--ink-soft)");
+    const games = GAMES.filter(g => g.grades.includes(n)), S = sub ? SUBJECTS.find(x => x.id === sub) : null;
     $("clsBadge").textContent = n;
-    $("clsTier").textContent = `${t.label} · ${t.sub}`;
-    $("clsTitle").textContent = ROMAN[n] ? `${n} klasė (${ROMAN[n].replace(" g.", " gimn.")})` : `${n} klasė`;
-    const subs = SUBJECTS.filter(s => n >= s.from && n <= s.to);
-    const games = GAMES.filter(g => g.grades.includes(n));
-    $("gamesTitle").hidden = false;
-    $("games").innerHTML = games.length ? games.map(g => {
-      const s = SUBJECTS.find(x => x.id === g.subject);
-      return `<a class="game" href="${esc(g.url)}">
+    $("clsTier").textContent = S ? (ROMAN[n] ? `${n} klasė (${ROMAN[n].replace(" g.", " gimn.")})` : `${n} klasė`) : `${t.label} · ${t.sub}`;
+    $("clsTitle").textContent = S ? S.name : ROMAN[n] ? `${n} klasė (${ROMAN[n].replace(" g.", " gimn.")})` : `${n} klasė`;
+    $("changeBtn").textContent = S ? `← Visi ${n} klasės dalykai` : "← Keisti klasę";
+    $("changeBtn").onclick = () => { location.hash = S ? "klase-" + n : "pradzia"; };
+    renderStat(); $("myStat").hidden = $("myStat").hidden || !!S;
+    const card = g => { const s = SUBJECTS.find(x => x.id === g.subject); return `<a class="game" href="${esc(g.url)}">
         <img src="${esc(g.icon)}" alt="" width="76" height="76">
         <div><span class="subj">${esc(s ? s.name : "")}</span><h3>${esc(g.title)}</h3><p>${esc(g.desc)}</p></div>
-        ${starsOf(g.id) ? `<span class="won">⭐ ${starsOf(g.id)} surinkta</span>` : ""}<span class="play">Žaisti →</span></a>`;
-    }).join("") : `<p class="empty-note">Šiai klasei žaidimai dar kuriami. Užsuk netrukus!</p>`;
-    renderStat();
-    const withGames = new Set(games.map(g => g.subject));
-    $("soon").innerHTML = subs.filter(s => !withGames.has(s.id)).map(s =>
-      `<li><span class="sym">${esc(s.sym)}</span>${esc(s.name)}</li>`).join("");
+        ${starsOf(g.id) ? `<span class="won">⭐ ${starsOf(g.id)} surinkta</span>` : ""}<span class="play">Žaisti →</span></a>`; };
+    if(!S){
+      /* klasės puslapis: dalykų plytelės (dalykai, kuriuose yra žaidimų); dalyke su vienu žaidimu plytelė iškart atidaro žaidimą */
+      const subs = SUBJECTS.filter(s => games.some(g => g.subject === s.id));
+      $("gamesTitle").textContent = "Pasirink dalyką"; $("gamesTitle").hidden = !subs.length; $("games").innerHTML = ""; $("subs").hidden = false; $("others").hidden = $("otherTitle").hidden = true;
+      $("subs").innerHTML = subs.length ? subs.map(s => { const gs = games.filter(g => g.subject === s.id), st = gs.reduce((a, g) => a + starsOf(g.id), 0);
+        if(gs.length === 1){ const g = gs[0]; return `<a class="sub" href="${esc(g.url)}"><span class="sym">${esc(s.sym)}</span><b>${esc(s.name)}</b><span class="one"><img src="${esc(g.icon)}" alt="">${esc(g.title)}</span>${st ? `<span class="stars">⭐ ${st}</span>` : ""}</a>`; }
+        return `<a class="sub" href="#klase-${n}/${s.id}"><span class="sym">${esc(s.sym)}</span><b>${esc(s.name)}</b><span class="cnt">${gs.slice(0, 3).map(g => `<img src="${esc(g.icon)}" alt="">`).join("")}${nZ(gs.length)}</span>${st ? `<span class="stars">⭐ ${st}</span>` : ""}</a>`; }).join("")
+        : `<p class="empty-note">Šiai klasei žaidimai dar kuriami. Užsuk netrukus!</p>`;
+      const withGames = new Set(games.map(g => g.subject));
+      $("soonTitle").hidden = false; $("soon").hidden = false;
+      $("soon").innerHTML = SUBJECTS.filter(s => n >= s.from && n <= s.to && !withGames.has(s.id)).map(s => `<li><span class="sym">${esc(s.sym)}</span>${esc(s.name)}</li>`).join("");
+    } else {
+      /* dalyko puslapis: šios klasės žaidimai, apačioje – to paties dalyko žaidimai kitoms klasėms */
+      const mine = games.filter(g => g.subject === S.id), other = GAMES.filter(g => g.subject === S.id && !g.grades.includes(n));
+      $("subs").hidden = true; $("gamesTitle").textContent = `${n} klasei · ${nZ(mine.length)}`; $("gamesTitle").hidden = false; $("games").innerHTML = mine.map(card).join("");
+      $("otherTitle").textContent = `${S.name}: kitų klasių žaidimai`; $("otherTitle").hidden = $("others").hidden = !other.length;
+      $("others").innerHTML = other.map(g => `<a class="other" href="${esc(g.url)}"><img src="${esc(g.icon)}" alt="">${esc(g.title)}<small>${g.grades.length > 1 ? g.grades[0] + "–" + g.grades[g.grades.length - 1] : g.grades[0]} kl.</small></a>`).join("");
+      $("soonTitle").hidden = $("soon").hidden = true;
+    }
   }
 
   function route(){
-    const m = /^#klase-(\d{1,2})$/.exec(location.hash);
+    const m = /^#klase-(\d{1,2})(?:\/([a-z0-9]+))?$/.exec(location.hash);
     const n = m ? +m[1] : 0;
     if(n >= 1 && n <= 12){
       save(n);
-      renderClass(n);
+      renderClass(n, m[2] && SUBJECTS.some(s => s.id === m[2]) ? m[2] : null);
       $("home").hidden = true; $("cls").hidden = false;
     } else {
       delete document.body.dataset.tier;
@@ -338,7 +375,6 @@ footer .sig{font:700 22px/1 var(--f-pen);color:var(--pen)}
     window.scrollTo(0, 0);
   }
 
-  $("changeBtn").addEventListener("click", () => { location.hash = "pradzia"; });
   window.addEventListener("hashchange", route);
   doodles();
   // A returning pupil goes straight to the class they picked last time.
