@@ -14,7 +14,8 @@ function saveRoom(id, stars){ const C = Object.assign({ seen: [] }, MK.get(CKEY,
   const done = ROOMS.filter(r => C.rooms[r.id]).length, all3 = ROOMS.every(r => C.rooms[r.id] === 3), s = all3 ? 3 : done >= ROOMS.length ? 2 : done >= 5 ? 1 : 0; if(s) MK.best(GAME, "slepynes", s); }
 const open = (R, P) => R.ri === 0 || !!P[ROOMS[ROOMS.indexOf(R) - 1].id];
 
-let st = null, hs, hcam, ds, dcam, dmouse, dance = null, heroKey = "", room, mouse, bang, glow, ring, ringG, tx, ready = false, picking = false, keys = new Set(), joy = null, joyEl = null;
+const DZ = RL * 2 + 0.4, LTOP = 5.6;   /* dvigubo kambario antrosios dalies poslinkis; aukštis, kuriame kabo lempų ir maišų virvės */
+let st = null, hs, hcam, ds, dcam, dmouse, dance = null, heroKey = "", room, rooms = [], shell2, camZ = 0, mouse, bang, glow, ring, ringG, tx, ready = false, picking = false, keys = new Set(), joy = null, joyEl = null;
 function init(){
   if(ready) return; ready = true;
   hs = new THREE.Scene(); hs.background = new THREE.Color("#141829"); hs.add(new THREE.HemisphereLight(0x9fb4ff, 0x20243a, 0.62));
@@ -23,10 +24,12 @@ function init(){
   const ft = mk(512, 512, g => { g.fillStyle = "#b98a5c"; g.fillRect(0, 0, 512, 512); for(let y = 0; y < 512; y += 64) for(let x = -128; x < 512; x += 256){ const o = (y / 64) % 2 ? 128 : 0, k = SD.hs(x * 0.7 + y * 3.1); g.fillStyle = `hsl(${27 + k * 6},${40 + k * 10}%,${50 + k * 10}%)`; g.fillRect(x + o + 2, y + 2, 252, 60); } });
   ft.wrapS = ft.wrapT = THREE.RepeatWrapping; ft.repeat.set(3, 5);
   const floor = SD.mesh(new THREE.PlaneGeometry(RW * 2, RL * 2), new THREE.MeshStandardMaterial({ map: ft, roughness: 0.9 }), 0, 0, 0); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; hs.add(floor);
-  const wm = SD.std("#3b4162"); for(const [w, d, x, z, h] of [[RW * 2 + 0.8, 0.4, 0, -RL - 0.2, 1.1], [RW * 2 + 0.8, 0.4, 0, RL + 0.2, 0.25], [0.4, RL * 2, -RW - 0.2, 0, 1.1], [0.4, RL * 2, RW + 0.2, 0, 1.1]]) hs.add(SD.mesh(new THREE.BoxGeometry(w, h, d), wm, x, h / 2, z));
+  const wm = SD.std("#3b4162"); const wl = [[RW * 2 + 0.8, 0.4, 0, -RL - 0.2, 1.1], [RW * 2 + 0.8, 0.4, 0, RL + 0.2, 0.25], [0.4, RL * 2, -RW - 0.2, 0, 1.1], [0.4, RL * 2, RW + 0.2, 0, 1.1]].map(([w, d, x, z, h]) => { const m = SD.mesh(new THREE.BoxGeometry(w, h, d), wm, x, h / 2, z); hs.add(m); return m; });
   /* durys ir kilimėlis prie jų */
   const door = new THREE.Group(); SD.mesh(new THREE.BoxGeometry(2.3, 2.4, 0.3), SD.std("#6b4423"), 0, 1.2, 0, door); SD.mesh(new THREE.BoxGeometry(1.7, 2.0, 0.34), new THREE.MeshBasicMaterial({ color: 0x9dffb8 }), 0, 1.0, 0, door); door.position.set(0, 0, -RL - 0.15); hs.add(door);
   const mat = SD.mesh(new THREE.PlaneGeometry(2.4, 1.0), new THREE.MeshBasicMaterial({ color: 0x2fbf71, transparent: true, opacity: 0.55 }), 0, 0.012, -RL + 0.55); mat.rotation.x = -Math.PI / 2; hs.add(mat);
+  /* dvigubam kambariui – antras toks pat kambarys už durų (be pietinės sienelės: ten – pirmojo kambario durys) */
+  shell2 = new THREE.Group(); for(const m of [floor, wl[0], wl[2], wl[3], door, mat]) shell2.add(m.clone()); shell2.position.z = -DZ; shell2.visible = false; hs.add(shell2);
   /* daiktų paviršiai */
   tx = {
     crate: mk(128, 128, g => { g.fillStyle = "#b9824f"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#7a5230"; g.lineWidth = 10; g.strokeRect(5, 5, 118, 118); g.lineWidth = 4; for(const x of [44, 84]){ g.beginPath(); g.moveTo(x, 8); g.lineTo(x, 120); g.stroke(); } }),
@@ -51,7 +54,7 @@ function init(){
   const [rc, rgx] = SD.cnv(64, 64); ringG = rgx; ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: SD.tex(rc), depthTest: false, transparent: true })); ring.scale.set(0.95, 0.95, 1); ring.visible = false; ring.renderOrder = 6; hs.add(ring);
 }
 function drawRing(k){ const g = ringG; g.clearRect(0, 0, 64, 64); g.lineWidth = 9; g.lineCap = "butt"; g.strokeStyle = "rgba(43,47,58,.75)"; g.beginPath(); g.arc(32, 32, 24, 0, 7); g.stroke(); g.strokeStyle = "#ffd23f"; g.lineCap = "round"; g.beginPath(); g.arc(32, 32, 24, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); g.stroke(); ring.material.map.needsUpdate = true; }
-function pose(){ if(!hcam) return; const asp = innerWidth / innerHeight, th = Math.tan(rad(23)), wide = asp > 1, d = Math.max((RW + 0.5) / (th * asp), (RL + 1.4) / th * (wide ? 1.04 : 0.93)), p = rad(64), z0 = wide ? 1.3 : 0.4; hcam.aspect = asp; hcam.position.set(0, d * Math.sin(p), d * Math.cos(p) + z0); hcam.lookAt(0, 0, z0); hcam.updateProjectionMatrix(); }
+function pose(){ if(!hcam) return; const asp = innerWidth / innerHeight, th = Math.tan(rad(23)), wide = asp > 1, d = Math.max((RW + 0.5) / (th * asp), (RL + 1.4) / th * (wide ? 1.04 : 0.93)), p = rad(64), z0 = wide ? 1.3 : 0.4; hcam.aspect = asp; hcam.position.set(0, d * Math.sin(p), d * Math.cos(p) + z0 + camZ); hcam.lookAt(0, 0, z0 + camZ); hcam.updateProjectionMatrix(); }
 /* šokio kamera: peliukas – laisvoje ekrano dalyje virš rezultato kortelės */
 function poseDance(){ if(!dcam) return; const asp = innerWidth / innerHeight, c = document.querySelector("#ov .rc"), cf = c ? Math.min(0.62, (c.offsetHeight + 28) / innerHeight) : 0.4, f = 1 - cf, Hv = Math.max(1.5 / (0.86 * f), 1.45 / asp), d = Hv / (2 * Math.tan(rad(15))); dcam.aspect = asp; dcam.position.set(0, 0.66 - cf / 2 * Hv + 0.5, d); dcam.lookAt(0, 0.66 - cf / 2 * Hv, 0); dcam.updateProjectionMatrix(); }
 /* herojus: peliukas (b) arba pelytė (g) su pasirinktais rūbais; pasikeitus – perkuriami žaidimo ir šokio modeliai */
@@ -155,11 +158,17 @@ function solidMesh(o, par){
   const k = o[6], m = k === "#" ? SD.std("#ffffff", { map: tx.crate }) : k === "B" ? SD.std("#ffffff", { map: tx.push, emissive: 0x16305c }) : k === "S" ? SD.std("#ffffff", { map: tx.cheese, emissive: 0x4a3a08 }) : k === "X" ? SD.std("#ffffff", { map: tx.wall }) : SD.std("#8b5a2b");
   return sh(SD.mesh(new THREE.BoxGeometry(o[3], o[5], o[4]), m, o[1], o[5] / 2, o[2], par));
 }
+function clearRooms(){ for(const g of rooms){ hs.remove(g); g.traverse(o => { if(o.isMesh || o.isLine){ o.geometry.dispose(); [].concat(o.material).forEach(m => m.dispose()); } if(o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); } rooms = []; room = null; }
+/* stato vieną kambarį (dvigubo kambario dalį) pagal st.P ir st.w; st.bk – dalies numeris, st.other – kitos dalies aprašas (laidams į kitą kambarį) */
 function buildRoom(){
-  if(room){ hs.remove(room); room.traverse(o => { if(o.isMesh || o.isLine){ o.geometry.dispose(); [].concat(o.material).forEach(m => m.dispose()); } if(o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); }
-  room = new THREE.Group(); hs.add(room); const P = st.P, w = st.w, S = L.SHAPE; st.lampObjs = [];
+  room = new THREE.Group(); room.position.z = st.offZ || 0; hs.add(room); rooms.push(room); st.room = room; const P = st.P, w = st.w, S = L.SHAPE, FARZ = st.bk ? RL - 0.12 : -RL + 0.12; st.lampObjs = [];
+  const flat = (col, x1, z1, x2, z2, g, wd) => { const len = Math.hypot(x2 - x1, z2 - z1); if(len < 0.01) return; const m = SD.mesh(new THREE.BoxGeometry(len + (wd || 0.06), 0.03, wd || 0.06), col, (x1 + x2) / 2, 0.018, (z1 + z2) / 2, g); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); };
+  /* laidas į kitą kambarį: palei sieną iki durų */
+  const farWire = (cm, x, z, g) => { flat(cm, x, z, x, FARZ, g); flat(cm, x, FARZ, (x < 0 ? -1 : 1) * 1.25, FARZ, g); };
   for(const o of P.fixed) solidMesh(o, room);
   st.mb = w.boxes.map(b => solidMesh(["b", cx(b[0]), cz(b[1]), S.B[1], S.B[2], S.B[3], "B"], room));
+  /* vežimėlis: dėžė su ratukais, ant kurios stovi prožektorius */
+  for(const Lm of P.lamps) if(Lm.ride !== undefined){ const m = st.mb[Lm.ride], wm2 = SD.std("#20232d"); for(const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const wh = SD.mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 14), wm2, dx * 0.36, -S.B[3] / 2 + 0.17, dz * 0.47, m); wh.rotation.x = Math.PI / 2; } SD.mesh(new THREE.BoxGeometry(0.5, 0.08, 0.5), SD.std("#ffd23f", { emissive: 0x4a3a05 }), 0, S.B[3] / 2 + 0.04, 0, m); }
   st.mc = P.cheese.map(s => solidMesh(["b", cx(s[0]), cz(s[1]), S.S[1], S.S[2], S.S[3], "S"], room));
   /* sūrio ratai: apvali sūrio galva (šonas – sūrio raštas, viršus – žievelė); stumiamas rieda, kol atsitrenkia */
   st.mw = w.wheels.map(b => { const g = new THREE.Group(), side = SD.std("#ffffff", { map: tx.cheese, emissive: 0x4a3a08 }), top = SD.std("#e8b830", { emissive: 0x3a2a04 }), m = SD.mesh(new THREE.CylinderGeometry(S.W[1], S.W[1], S.W[2], 28), [side, top, top], 0, S.W[2] / 2, 0, g); m.castShadow = m.receiveShadow = true;
@@ -171,32 +180,47 @@ function buildRoom(){
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx(q[0]), 0.42, cz(q[1])), new THREE.Vector3(cx(q[2]), HANG + PV, cz(q[3]))]), new THREE.LineBasicMaterial({ color: 0xe9dcb8 })); room.add(line);
     const mark = SD.mesh(new THREE.RingGeometry(0.34, 0.44, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide }), cx(q[2]), 0.02, cz(q[3]), room); mark.rotation.x = -Math.PI / 2;
     return { g, sack: sack.userData.body, cord, line, mark, y: HANG, pv: PV, ph: n * 1.7, v: 0, sq: 0, fall: false }; });
-  st.mk = P.cables.map(k => { const Lm = P.lamps[k[2]], g = new THREE.Group(), cm = SD.std("#15171f"), seg = (x1, z1, x2, z2) => { const len = Math.hypot(x2 - x1, z2 - z1); if(len < 0.01) return; const m = SD.mesh(new THREE.BoxGeometry(len + 0.07, 0.035, 0.07), cm, (x1 + x2) / 2, 0.02, (z1 + z2) / 2, g); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); };
-    const x = cx(k[0]), z = cz(k[1]), wx = x < 0 ? -RW : RW; seg(Lm.x, Lm.z, x, Lm.z); seg(x, Lm.z, x, z); seg(x, z, wx, z);
+  st.mk = P.cables.map(k => { const Lm = k[2] >= L.FAR ? null : P.lamps[k[2]], g = new THREE.Group(), cm = SD.std("#15171f"), seg = (x1, z1, x2, z2) => { const len = Math.hypot(x2 - x1, z2 - z1); if(len < 0.01) return; const m = SD.mesh(new THREE.BoxGeometry(len + 0.07, 0.035, 0.07), cm, (x1 + x2) / 2, 0.02, (z1 + z2) / 2, g); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); };
+    const x = cx(k[0]), z = cz(k[1]), wx = x < 0 ? -RW : RW; if(Lm){ seg(Lm.x, Lm.z, x, Lm.z); seg(x, Lm.z, x, z); seg(x, z, wx, z); } else farWire(cm, x, z, g);
     const plug = SD.mesh(new THREE.BoxGeometry(0.22, 0.1, 0.16), SD.std("#e5484d", { emissive: 0x4a1012 }), x, 0.05, z, g); room.add(g); return { g, plug }; });
-  const wire = (k, col) => { const g = new THREE.Group(), cm = SD.std(col), x = cx(k[0]), z = cz(k[1]), seg = (x1, z1, x2, z2) => { const len = Math.hypot(x2 - x1, z2 - z1); if(len < 0.01) return; const m = SD.mesh(new THREE.BoxGeometry(len + 0.06, 0.03, 0.06), cm, (x1 + x2) / 2, 0.018, (z1 + z2) / 2, g); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); }; for(const i of k[2]){ const Lm = P.lamps[i]; seg(x, z, Lm.x, z); seg(Lm.x, z, Lm.x, Lm.z); } room.add(g); };
+  const wire = (k, col) => { const g = new THREE.Group(), cm = SD.std(col), x = cx(k[0]), z = cz(k[1]), seg = (x1, z1, x2, z2) => { const len = Math.hypot(x2 - x1, z2 - z1); if(len < 0.01) return; const m = SD.mesh(new THREE.BoxGeometry(len + 0.06, 0.03, 0.06), cm, (x1 + x2) / 2, 0.018, (z1 + z2) / 2, g); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); }; for(const i of k[2]){ if(i >= L.FAR){ farWire(cm, x, z, g); continue; } const Lm = P.lamps[i]; seg(x, z, Lm.x, z); seg(Lm.x, z, Lm.x, Lm.z); } room.add(g); };
+  /* lempos, kurias valdo kito kambario jungiklis ar kabelis: laidas nuo lempos iki durų */
+  if(st.other){ const O = st.other, mark = (i, col) => { const Lm = P.lamps[i - L.FAR]; if(Lm) farWire(SD.std(col), Lm.x, Lm.z, room); }; for(const k of O.switches || []) for(const i of k[2]) if(i >= L.FAR) mark(i, "#3b6fd6"); for(const k of O.cables || []) if(k[2] >= L.FAR) mark(k[2], "#15171f"); }
+  /* urveliai: tamsi anga grindyse su spalvotu apvadu (tos pačios spalvos – to paties urvelio galai) */
+  P.holes.forEach((h, i) => { const col = ["#ff8a3d", "#4dd0e1", "#c084fc"][i % 3]; for(const e of [0, 2]){ const x = cx(h[e]), z = cz(h[e + 1]); const d = SD.mesh(new THREE.CircleGeometry(0.4, 28), new THREE.MeshBasicMaterial({ color: 0x0b0d14 }), x, 0.016, z, room); d.rotation.x = -Math.PI / 2; const r = SD.mesh(new THREE.TorusGeometry(0.43, 0.07, 8, 28), SD.std(col, { emissive: col, emissiveIntensity: 0.35 }), x, 0.05, z, room); r.rotation.x = Math.PI / 2; } });
+  /* vartai su šviesos jutikliu: jutiklis (raudonas – apšviestas, žalias – šešėlyje), laidas ir virbai, kurie atsidarius nusileidžia į grindis */
+  st.mg = P.gates.map(g => { const x = cx(g[0]), z = cz(g[1]), cm = SD.std("#2aa198"), q0 = g[2][0]; flat(cm, x, z, cx(q0[0]), z, room); flat(cm, cx(q0[0]), z, cx(q0[0]), cz(q0[1]), room);
+    SD.mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.12, 16), SD.std("#2b2f3a"), x, 0.06, z, room); const lens = SD.mesh(new THREE.SphereGeometry(0.15, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff5a4d }), x, 0.14, z, room);
+    const bars = g[2].map(q => { const b = new THREE.Group(), bm = SD.std("#aab4c8", { metalness: 0.5, roughness: 0.35, emissive: 0x20242e }), ns = (st.R.lv.up && st.bk ? st.R.lv.up : st.R.lv).map, row = ns[q[1]] || "", alongX = (row[q[0] - 1] === "X" || row[q[0] + 1] === "X" || row[q[0] - 1] === "=" || row[q[0] + 1] === "=");
+      for(let k = -2; k <= 2; k++) SD.mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.3, 8), bm, alongX ? k * 0.2 : 0, 0.65, alongX ? 0 : k * 0.2, b); SD.mesh(new THREE.BoxGeometry(alongX ? 1 : 0.1, 0.09, alongX ? 0.1 : 1), bm, 0, 1.3, 0, b); b.position.set(cx(q[0]), 0, cz(q[1])); room.add(b);
+      /* vartų stulpeliai lieka matomi ir tada, kai virbai nusileidę */
+      for(const k of [-1, 1]) SD.mesh(new THREE.BoxGeometry(0.12, 1.42, 0.12), SD.std("#6b7488", { metalness: 0.4, roughness: 0.4, emissive: 0x161a22 }), cx(q[0]) + (alongX ? k * 0.47 : 0), 0.71, cz(q[1]) + (alongX ? 0 : k * 0.47), room); return b; }); return { lens, bars, shut: true }; });
+  /* lempų virvės (drops): kuoliukas ir virvė iki lubų virš lempos */
+  st.md = P.drops.map(d => { const Lm = P.lamps[d[2]]; const peg = SD.mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.45, 8), SD.std("#d9c7a0", { emissive: 0x3a3320 }), cx(d[0]), 0.22, cz(d[1]), room); peg.castShadow = true;
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx(d[0]), 0.42, cz(d[1])), new THREE.Vector3(Lm.x, LTOP, Lm.z)]), new THREE.LineBasicMaterial({ color: 0xe9dcb8 })); room.add(line); return { line }; });
   for(const q of P.grates){ const m = SD.mesh(new THREE.PlaneGeometry(0.98, 0.98), new THREE.MeshStandardMaterial({ map: tx.grate, roughness: 0.6, metalness: 0.3 }), cx(q[0]), 0.014, cz(q[1]), room); m.rotation.x = -Math.PI / 2; m.receiveShadow = true; }
   st.mbt = P.buttons.map(k => { wire(k, "#b8651a"); SD.mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.05, 28), SD.std("#5a3a1a"), cx(k[0]), 0.025, cz(k[1]), room); const cap = SD.mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.1, 28), SD.std("#f5871f", { emissive: 0x5a2a05 }), cx(k[0]), 0.09, cz(k[1]), room); return { cap, down: false }; });
   const post = (k, col) => { const g = new THREE.Group(); SD.mesh(new THREE.BoxGeometry(0.14, 0.95, 0.14), SD.std("#2b2f3a"), 0, 0.475, 0, g).castShadow = true; SD.mesh(new THREE.BoxGeometry(0.4, 0.46, 0.12), SD.std("#f4f1e8", { emissive: 0x3a382f }), 0, 0.95, 0.02, g); const knob = SD.mesh(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshBasicMaterial({ color: col }), 0, 0.95, 0.12, g); g.position.set(cx(k[0]), 0, cz(k[1])); g.rotation.x = -0.35; g.scale.setScalar(1.35); room.add(g); return { g, knob }; };
   st.msw = P.switches.map(k => { wire(k, "#3b6fd6"); return post(k, 0x3b82f6); });
   st.mtm = P.timers.map(k => { wire(k, "#8b5cf6"); const o = post(k, 0x8b5cf6); const face = SD.mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 20), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 1.38, 0.02, o.g); face.rotation.x = Math.PI / 2; o.hand = SD.mesh(new THREE.BoxGeometry(0.04, 0.17, 0.02), new THREE.MeshBasicMaterial({ color: 0xe5484d }), 0, 1.38, 0.06, o.g); o.hand.geometry.translate(0, 0.07, 0); return o; });
   for(const Lm of P.lamps){ const sl = new THREE.SpotLight(0xfff0c4, 4.2, 0, Lm.cone, 0.14, 0); sl.castShadow = true; sl.shadow.mapSize.set(1024, 1024); sl.shadow.camera.near = 0.6; sl.shadow.camera.far = 22; sl.shadow.bias = -0.0008; room.add(sl); room.add(sl.target);
-    const pole = SD.mesh(new THREE.CylinderGeometry(0.07, 0.09, 1, 8), SD.std("#2b2f3a"), Lm.x, 0.5, Lm.z, room); SD.mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.14, 16), SD.std("#2b2f3a"), Lm.x, 0.07, Lm.z, room);
+    const hang = !!Lm.hang, ride = Lm.ride !== undefined, pole = SD.mesh(new THREE.CylinderGeometry(hang ? 0.025 : 0.07, hang ? 0.025 : 0.09, 1, 8), hang ? new THREE.MeshBasicMaterial({ color: 0xe9dcb8 }) : SD.std("#2b2f3a"), Lm.x, 0.5, Lm.z, room); if(!hang && !ride) SD.mesh(new THREE.CylinderGeometry(0.34, 0.4, 0.14, 16), SD.std("#2b2f3a"), Lm.x, 0.07, Lm.z, room);
     const head = new THREE.Group(), shade = SD.mesh(new THREE.CylinderGeometry(0.42, 0.14, 0.5, 20, 1, true), SD.std("#1f6f8b", { side: THREE.DoubleSide, emissive: 0x0a2a36 }), 0, 0, 0, head); shade.geometry.rotateX(Math.PI / 2);
     const bulb = SD.mesh(new THREE.SphereGeometry(0.15, 12, 8), new THREE.MeshBasicMaterial({ color: 0xfff6c9 }), 0, 0, 0.1, head);
     const len = 1.9, cg = new THREE.ConeGeometry(Math.tan(Lm.cone) * len, len, 28, 1, true); cg.translate(0, -len / 2, 0); cg.rotateX(-Math.PI / 2); const cone = SD.mesh(cg, new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), 0, 0, 0, head);
-    room.add(head); st.lampObjs.push({ L: Lm, sl, pole, head, bulb, cone }); }
+    room.add(head); st.lampObjs.push({ L: Lm, sl, pole, head, bulb, cone, h: Lm.h }); }
   st.tubeObjs = P.tubes.map(([x, z], i) => { const g = new THREE.Group(); SD.mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.5, 12), new THREE.MeshBasicMaterial({ color: [0xe5484d, 0x3b82f6, 0xf7c948][i % 3] }), 0, 0, 0, g); SD.mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }), 0, 0.3, 0, g); g.position.set(x, 0.45, z); g.rotation.z = 0.5; room.add(g); return g; });
   /* tūbelė, surinkta mažiau nei prieš valandą, dar tuščia (pilka): žvaigždutėms ji skaičiuojama, bet pinigėlių neduoda */
-  { const S = nst(), now = Date.now(); st.tubeObjs.forEach((g, i) => { g.userData.i = i; g.userData.ripe = NM.ripe(S, st.R.id, i, now); if(!g.userData.ripe) g.children[0].material.color.set(0x70758a); }); }
+  { const S = nst(), now = Date.now(); st.tubeObjs.forEach((g, i) => { g.userData.i = i + (st.tubeBase || 0); g.userData.ripe = NM.ripe(S, st.R.id, g.userData.i, now); if(!g.userData.ripe) g.children[0].material.color.set(0x70758a); }); }
   st.cat = null; if(P.cat){ const g = new THREE.Group(), om = SD.std("#f5871f", { emissive: 0x4a2606 }), part = (geo, x, y, z, sx, sy, sz) => { const m = SD.mesh(geo, om, x, y, z, g); if(sx) m.scale.set(sx, sy, sz); m.castShadow = true; return m; };
     part(new THREE.SphereGeometry(0.45, 16, 12), 0, 0.5, -0.1, 0.95, 1.05, 1.35); part(new THREE.SphereGeometry(0.3, 14, 10), 0, 1.0, 0.42); part(new THREE.ConeGeometry(0.1, 0.2, 6), -0.16, 1.32, 0.42); part(new THREE.ConeGeometry(0.1, 0.2, 6), 0.16, 1.32, 0.42);
     const tl = part(new THREE.CylinderGeometry(0.06, 0.04, 0.9, 6), 0, 0.75, -0.75); tl.rotation.x = -0.6; for(const sx of [-0.11, 0.11]) SD.mesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xd8ff7a }), sx, 1.05, 0.69, g); room.add(g); st.cat = g;
     const gz = new THREE.BufferGeometry(); gz.setAttribute("position", new THREE.BufferAttribute(new Float32Array((GAZE_N + 2) * 3), 3)); const ix = []; for(let i = 1; i <= GAZE_N; i++) ix.push(0, i + 1, i); gz.setIndex(ix);
     st.gaze = new THREE.Mesh(gz, new THREE.MeshBasicMaterial({ color: 0xc8ff5a, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide })); st.gaze.frustumCulled = false; st.gaze.renderOrder = 2; room.add(st.gaze); }
-  syncLamps();
+  syncLamps(); syncGates(true);
 }
 /* lempų ir valdiklių vaizdas pagal tai, kurios lempos dabar iš tikrųjų šviečia (st.on) */
+function syncGates(quiet){ st.mg.forEach((o, i) => { const shut = st.obs.some(q => q[6] === "G" && q[7] === i); if(shut !== o.shut && !quiet) MK.sfx.whoosh(); o.shut = shut; o.lens.material.color.set(shut ? 0xff5a4d : 0x4dff8a); if(quiet) for(const b of o.bars) b.position.y = shut ? 0 : -1.24; }); }
 function syncLamps(){ const P = st.P; st.lampObjs.forEach((o, i) => { const on = st.on[i]; o.sl.intensity = on ? 4.2 : 0; o.cone.visible = on; o.bulb.material.color.set(on ? 0xfff6c9 : 0x565b6e); });
   st.msw.forEach((o, i) => { const on = P.switches[i][2].some(k => st.w.on[k]); o.knob.position.y = on ? 1.02 : 0.88; o.knob.material.color.set(on ? 0xffd23f : 0x3b82f6); }); }
 
@@ -211,41 +235,64 @@ function startRoom(idx){
   stopDance(); dress(); const R = ROOMS[idx]; picking = false; mouse.visible = glow.visible = true;
   $("mh").innerHTML = `<div class="mtop"><div class="mcard" id="hR"></div><div class="mcard hearts" id="hH"></div><button type="button" class="hbtn" id="hRe" aria-label="${X.restart}" title="${X.restart}">↺</button></div><div class="mrow"><div class="mbar low" id="hBar"><i style="width:0"></i></div><div class="mcard" id="hT"></div><div class="mcard tmr" id="hC" hidden></div></div><div class="mmsg top" id="hMsg"></div><button type="button" class="abtn" id="hAct" disabled><b></b>${navigator.maxTouchPoints > 0 ? "" : `<small>${X.keyHint}</small>`}</button>`;
   $("hRe").onclick = () => { MK.sfx.tap(); reset(); }; $("hAct").addEventListener("pointerdown", e => { e.preventDefault(); press(); });
-  st = { idx, R, P: L.parse(R.lv), fails: 0, over: false, t: 0, doneT: 0, msgT: 0, actKey: "?", tubeCoins: 0 }; reset(true); say(tipFor(R), "new"); st.msgT = 7; MK.sfx.whoosh();
+  st = { idx, R, P: L.parse(R.lv), fails: 0, over: false, t: 0, doneT: 0, msgT: 0, actKey: "?", tubeCoins: 0, seen2: false }; reset(true); say(tipFor(R), "new"); st.msgT = 7; MK.sfx.whoosh();
 }
 const tipFor = R => { const t = X.tips[R.id]; return typeof t === "function" ? t(X.who[who()]) : t || ""; };   /* tik naujo dalyko paaiškinimas, ne sprendimo užuomina */
-function reset(first){ st.w = L.world0(st.P); st.obs = L.obstacles(st.P, st.w); st.on = L.onAt(st.P, st.w, st.P.start[0], st.P.start[1], st.t); st.onKey = st.on.join(); st.tmrS = -1; st.x = st.P.start[0]; st.z = st.P.start[1]; st.face = Math.PI; st.meter = 0; st.safe = 0.2; st.got = 0; st.gn = null; st.doneT = 0; st.isLit = false; ring.visible = false; buildRoom(); hud(); if(!first) say(""); }
+/* kambario dalys: paprastas kambarys – viena dalis, dvigubas (aprašo laukas up) – dvi; kiekviena dalis turi savo taisyklių būseną ir savo daiktų modelius */
+const PF = ["P", "w", "obs", "lamps", "on", "onKey", "mb", "mc", "mw", "ms", "mk", "mbt", "msw", "mtm", "mg", "md", "lampObjs", "tubeObjs", "cat", "gaze", "room", "offZ"];
+function usePart(k){ if(st.pi >= 0) for(const f of PF) st.parts[st.pi][f] = st[f]; st.pi = k; for(const f of PF) st[f] = st.parts[k][f]; room = st.room; }
+function reset(first){
+  clearRooms(); const lvs = st.R.lv.up ? [st.R.lv, st.R.lv.up] : [st.R.lv]; st.pi = -1; st.nTubes = 0; st.parts = [];
+  lvs.forEach((lv, k) => { st.P = L.parse(lv); st.bk = k; st.other = lvs.length > 1 ? lvs[1 - k] : null; st.offZ = -k * DZ; st.tubeBase = st.nTubes; st.nTubes += st.P.tubes.length; st.w = L.world0(st.P); st.obs = L.obstacles(st.P, st.w); st.lamps = L.lampsOf(st.P, st.w);
+    const p0 = k ? L.ENTRY : st.P.start; st.on = L.onAt(st.P, st.w, p0[0], p0[1], st.t); st.onKey = st.on.join(); buildRoom(); const o = {}; for(const f of PF) o[f] = st[f]; st.parts.push(o); });
+  usePart(0); partLights(); shell2.visible = st.parts.length > 1; camZ = 0; st.slide = null; st.hop = null; st.dive = null; pose();
+  st.tmrS = -1; st.x = st.P.start[0]; st.z = st.P.start[1]; st.face = Math.PI; st.meter = 0; st.safe = 0.2; st.got = 0; st.gn = null; st.doneT = 0; st.isLit = false; ring.visible = false; mouse.scale.setScalar(MS); hud(); if(!first) say(""); }
+/* šviečia tik tos dalies lempos, kurioje dabar pelytė (kitos dalies šviesa pro sieną neturi kristi) */
+function partLights(){ st.parts.forEach((q, k) => { if(k !== st.pi) for(const o of q.lampObjs){ o.sl.intensity = 0; o.cone.visible = false; } }); syncLamps(); }
+/* perėjimas į kitą dvigubo kambario dalį: pelytė atsiranda prie tų pačių durų kitoje pusėje, vaizdas persislenka */
+function goPart(k){ const gx = st.x, gz = st.z + st.offZ; usePart(k); const p = k ? L.ENTRY : L.BACK; st.x = p[0]; st.z = p[1]; st.obs = L.obstacles(st.P, st.w); st.lamps = L.lampsOf(st.P, st.w); st.on = L.onAt(st.P, st.w, st.x, st.z, st.t); st.onKey = st.on.join(); partLights(); syncGates(true);
+  st.hop = { dx: gx - st.x, dz: gz - (st.z + st.offZ), t: 0 }; st.slide = { from: camZ, to: st.offZ, t: 0 }; st.gn = null; ring.visible = false; st.actKey = "?"; st.safe = Math.max(st.safe, 0.3); MK.sfx.whoosh();
+  if(k === 1 && !st.seen2){ st.seen2 = true; const t2 = X.tips[st.R.id + "b"]; if(t2){ say(t2, "new"); st.msgT = 6; } } }
 function start(){ init(); pose(); dress(); homeInit(); if(nst().hero) showHome(); else showHero(); }
 function stop(){ stopDance(); st = null; picking = false; keys.clear(); joy = null; if(joyEl){ joyEl.remove(); joyEl = null; } }
 function back(){ if(picking && hv.mode !== "home" && hv.mode !== "hero" && nst().hero){ showHome(); return true; } if(picking || !st) return false; $("ov").innerHTML = ""; showPicker(); return true; }
-function hud(){ const R = st.R, n = st.P.tubes.length; $("hR").innerHTML = `<small>${X.floor[K.floors[R.fi].id].name}</small>${X.room(R.ri + 1)}`; $("hT").textContent = X.tubes(st.got, n); $("hT").hidden = !n; const h = Math.max(0, 3 - st.fails); $("hH").textContent = "♥".repeat(h) + "♡".repeat(3 - h); }
+function hud(){ const R = st.R, n = st.nTubes; $("hR").innerHTML = `<small>${X.floor[K.floors[R.fi].id].name}</small>${X.room(R.ri + 1)}`; $("hT").textContent = X.tubes(st.got, n); $("hT").hidden = !n; const h = Math.max(0, 3 - st.fails); $("hH").textContent = "♥".repeat(h) + "♡".repeat(3 - h); }
 function say(m, cls){ const e = $("hMsg"); if(!e) return; e.textContent = m || ""; e.className = "mmsg top " + (cls || ""); }
 function fail(msg){ st.fails++; MK.sfx.bad(); reset(); say(msg, "bad"); st.msgT = 3; }
 function win(){
-  st.over = true; const R = st.R, idx = st.idx, n = st.P.tubes.length, stars = st.fails === 0 && st.got >= n ? 3 : st.fails <= 2 ? 2 : 1, nx = ROOMS[idx + 1];
+  st.over = true; const R = st.R, idx = st.idx, n = st.nTubes, stars = st.fails === 0 && st.got >= n ? 3 : st.fails <= 2 ? 2 : 1, nx = ROOMS[idx + 1];
   /* atlygis: skirtumas iki geriausio rezultato, aukšto premija (jei ką tik užbaigtas aukštas) ir šiame kambaryje surinktų tūbelių pinigėliai */
   const prev = prog()[R.id] || 0, e0 = NM.earned(FL, prog(), nst()); saveRoom(R.id, stars); const S1 = nst(); if(NM.keepPrem(FL, prog(), S1)) nsave(S1); const gain = NM.earned(FL, prog(), S1) - e0, roomC = Math.max(0, NM.REWARD[stars] - NM.REWARD[prev]), earn = { room: roomC, bonus: gain - roomC, tubes: st.tubeCoins, total: gain + st.tubeCoins };
   SD.result({ stars, title: X.won, lines: [X.wonL[stars - 1], X.res(st.got, n, st.fails)].concat(earn.total > 0 ? [X.earn(earn, CN)] : [], stars < 3 ? [X.hint3] : []), again: () => nx ? startRoom(idx + 1) : showPicker(), againT: nx ? X.next : X.rooms, menu: () => showPicker(), menuT: X.rooms });
   if(stars === 3) startDance();
 }
 /* ---------- veiksmai ---------- */
-function unstuck(){ if(!L.solid(st.obs, st.P.lamps, st.x, st.z, MR)) return; for(let r = 0.1; r < 2; r += 0.1) for(let k = 0; k < 16; k++){ const x = st.x + Math.cos(k * 0.3927) * r, z = st.z + Math.sin(k * 0.3927) * r; if(!L.solid(st.obs, st.P.lamps, x, z, MR)){ st.x = x; st.z = z; return; } } }
+function unstuck(){ if(!L.solid(st.obs, st.lamps, st.x, st.z, MR)) return; for(let r = 0.1; r < 2; r += 0.1) for(let k = 0; k < 16; k++){ const x = st.x + Math.cos(k * 0.3927) * r, z = st.z + Math.sin(k * 0.3927) * r; if(!L.solid(st.obs, st.lamps, x, z, MR)){ st.x = x; st.z = z; return; } } }
 function doAct(a){
-  st.w = L.apply(st.P, st.w, a, st.t); st.obs = L.obstacles(st.P, st.w);
+  if(a.type === "hole"){ const e = L.holeExit(st.P, a); st.dive = { t: 0, to: e, done: false }; st.safe = Math.max(st.safe, 0.5); MK.sfx.whoosh(); return; }
+  st.w = L.apply(st.P, st.w, a, st.t); st.obs = L.obstacles(st.P, st.w); st.lamps = L.lampsOf(st.P, st.w);
+  /* dvigubas kambarys: jungiklis ar kabelis gali valdyti kito kambario lempas */
+  if(st.parts.length > 1){ const far = L.farOf(st.P, a); if(far.length){ const q = st.parts[1 - st.pi]; q.w = L.applyFar(q.w, far); } }
+  syncGates();
   if(a.type === "push" || a.type === "roll"){ MK.sfx.whoosh(); st.pushT = 0.24; } else if(a.type === "cheese"){ st.mc[a.i].userData.gone = 1; MK.sfx.good(); } else if(a.type === "rope"){ const s = st.ms[a.i]; s.fall = true; s.line.visible = false; s.cord.visible = false; s.mark.visible = false; MK.sfx.whoosh(); }
-  else if(a.type === "cable"){ const p = st.mk[a.i].plug.material; p.color.set("#565b6e"); p.emissive.set(0x000000); MK.sfx.good(); } else if(a.type === "switch") MK.sfx.tap(); else if(a.type === "timer") MK.sfx.whoosh();
+  else if(a.type === "cable"){ const p = st.mk[a.i].plug.material; p.color.set("#565b6e"); p.emissive.set(0x000000); MK.sfx.good(); } else if(a.type === "switch") MK.sfx.tap(); else if(a.type === "timer") MK.sfx.whoosh(); else if(a.type === "drop"){ st.md[a.i].line.visible = false; MK.sfx.whoosh(); }
   unstuck();
 }
 function press(){
   if(!st || st.over || st.doneT > 0) return; const a = L.action(st.P, st.w, st.x, st.z); if(!a) return;
-  if(a.type === "push" || a.type === "roll"){ if(a.ok) doAct(a); else { MK.sfx.bad(); say(X.stuck, "bad"); st.msgT = 1.6; } } else if(a.type === "switch" || a.type === "timer") doAct(a); else if(!st.gn){ st.gn = { type: a.type, i: a.i, t: 0 }; MK.sfx.tap(); }
+  if(st.dive) return; if(a.type === "push" || a.type === "roll"){ if(a.ok) doAct(a); else { MK.sfx.bad(); say(X.stuck, "bad"); st.msgT = 1.6; } } else if(a.type === "switch" || a.type === "timer" || a.type === "hole") doAct(a); else if(!st.gn){ st.gn = { type: a.type, i: a.i, t: 0 }; MK.sfx.tap(); }
 }
-function gnawSpot(g){ const P = st.P; if(g.type === "cheese") return [cx(P.cheese[g.i][0]), 2.3, cz(P.cheese[g.i][1])]; if(g.type === "rope") return [cx(P.ropes[g.i][0]), 1.2, cz(P.ropes[g.i][1])]; return [cx(P.cables[g.i][0]), 1.0, cz(P.cables[g.i][1])]; }
+function gnawSpot(g){ const P = st.P; if(g.type === "cheese") return [cx(P.cheese[g.i][0]), 2.3, cz(P.cheese[g.i][1])]; if(g.type === "rope") return [cx(P.ropes[g.i][0]), 1.2, cz(P.ropes[g.i][1])]; if(g.type === "drop") return [cx(P.drops[g.i][0]), 1.2, cz(P.drops[g.i][1])]; return [cx(P.cables[g.i][0]), 1.0, cz(P.cables[g.i][1])]; }
 function frame(dt){
   if(picking) homeFrame(dt);
   if(dance){ dance.t += dt; PELE.animate(dmouse, "dance", dance.t); dmouse.rotation.y = Math.sin(dance.t * 0.9) * 0.25; return; }
   if(!st || st.over) return; st.t += dt; const P = st.P, t = st.t; st.moving = false; if(st.pushT > 0) st.pushT -= dt;
-  for(const o of st.lampObjs){ const Lm = o.L, a = L.lampAngle(Lm, t), h = L.lampH(Lm, t); o.sl.position.set(Lm.x, h, Lm.z); o.sl.target.position.set(Lm.x + Math.cos(a) * Lm.reach, 0, Lm.z + Math.sin(a) * Lm.reach); o.pole.scale.y = h; o.pole.position.y = h / 2; o.head.position.set(Lm.x, h, Lm.z); o.head.lookAt(o.sl.target.position); }
+  /* lempos: kabanti nusileidžia palengva, prožektorius ant vežimėlio važiuoja kartu su dėže; šviesos taisyklės (st.lamps) pasikeičia iš karto */
+  st.lampObjs.forEach((o, i) => { const Lm = o.L, C = st.lamps[i], a = L.lampAngle(C, t); o.h += (C.h - o.h) * Math.min(1, dt * 3.5); const h = o.h + L.lampH(C, t) - C.h, rr = C.reach * o.h / C.h; let x = C.x, z = C.z; if(Lm.ride !== undefined){ const m = st.mb[Lm.ride]; x = m.position.x; z = m.position.z; }
+    o.sl.position.set(x, h, z); o.sl.target.position.set(x + Math.cos(a) * rr, 0, z + Math.sin(a) * rr); const y0 = Lm.hang ? LTOP : Lm.ride !== undefined ? L.SHAPE.B[3] : 0; o.pole.scale.y = Math.max(0.01, Math.abs(y0 - h)); o.pole.position.set(x, (y0 + h) / 2, z); o.head.position.set(x, h, z); o.head.lookAt(x + Math.cos(a) * rr, 0, z + Math.sin(a) * rr); });
+  for(const o of st.mg) for(const b of o.bars) b.position.y += ((o.shut ? 0 : -1.24) - b.position.y) * Math.min(1, dt * 9);
+  if(st.slide){ st.slide.t += dt; const k = Math.min(1, st.slide.t / 0.7), e = k * k * (3 - 2 * k); camZ = st.slide.from + (st.slide.to - st.slide.from) * e; pose(); if(k >= 1) st.slide = null; }
+  if(st.hop){ st.hop.t += dt; if(st.hop.t >= 0.35) st.hop = null; }
   for(const g of st.tubeObjs) if(g.visible) g.rotation.y += dt * 2.5;
   st.mb.forEach((m, i) => { const b = st.w.boxes[i], k = Math.min(1, dt * 14); m.position.x += (cx(b[0]) - m.position.x) * k; m.position.z += (cz(b[1]) - m.position.z) * k; });
   st.mw.forEach((m, i) => { const b = st.w.wheels[i], dx = cx(b[0]) - m.position.x, dz = cz(b[1]) - m.position.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * 9); if(d > 1e-3){ m.position.x += dx / d * v; m.position.z += dz / d * v; m.rotation.y += v * 1.6; } });
@@ -257,26 +304,29 @@ function frame(dt){
   if(st.doneT > 0){ st.doneT -= dt; if(st.doneT <= 0) return win(); }
   else {
     let vx = (keys.has("R") ? 1 : 0) - (keys.has("L") ? 1 : 0), vz = (keys.has("D") ? 1 : 0) - (keys.has("U") ? 1 : 0); if(joy){ vx += joy.vx; vz += joy.vz; } const vl = Math.hypot(vx, vz);
-    if(vl > 0.08){ const k = Math.min(1, vl) / vl * SPEED * dt, nx = st.x + vx * k, nz = st.z + vz * k; if(!L.solid(st.obs, P.lamps, nx, st.z, MR)) st.x = nx; if(!L.solid(st.obs, P.lamps, st.x, nz, MR)) st.z = nz; st.face = Math.atan2(vx, vz); st.moving = true; }
+    if(st.dive){ st.dive.t += dt; if(!st.dive.done && st.dive.t >= 0.18){ st.dive.done = true; st.x = st.dive.to[0]; st.z = st.dive.to[1]; } if(st.dive.t >= 0.36) st.dive = null; }
+    else if(vl > 0.08){ const k = Math.min(1, vl) / vl * SPEED * dt, nx = st.x + vx * k, nz = st.z + vz * k; if(!L.solid(st.obs, st.lamps, nx, st.z, MR)) st.x = nx; if(!L.solid(st.obs, st.lamps, st.x, nz, MR)) st.z = nz; st.face = Math.atan2(vx, vz); st.moving = true; }
     for(const g of st.tubeObjs) if(g.visible && Math.hypot(g.position.x - st.x, g.position.z - st.z) < 0.6){ g.visible = false; st.got++; MK.sfx.star(st.got); const v = g.userData.ripe ? NM.tubeValue(K.floors[st.R.fi].id) : 0; if(v){ const S = nst(); (S.tb[st.R.id] = S.tb[st.R.id] || [])[g.userData.i] = Date.now(); S.extra += v; nsave(S); st.tubeCoins += v; } say(v ? X.tubeCoin(v) : X.tubeEmpty, "good"); st.msgT = v ? 1.2 : 2; hud(); }
     /* veiksmo mygtukas ir graužimas */
-    const a = L.action(P, st.w, st.x, st.z), ak = a ? (a.type === "push" || a.type === "roll" ? "push" : a.type === "switch" || a.type === "timer" ? "sw" : "gnaw") : ""; if(ak !== st.actKey){ st.actKey = ak; const b = $("hAct"); b.disabled = !ak; b.firstChild.textContent = ak ? X.act[ak] : X.act.none; }
-    if(st.gn){ if(!a || a.type !== st.gn.type || a.i !== st.gn.i){ st.gn = null; ring.visible = false; } else { const p = gnawSpot(st.gn); st.gn.t += dt; st.face = Math.atan2(p[0] - st.x, p[2] - st.z); ring.position.set(p[0], p[1], p[2]); ring.visible = true; drawRing(Math.min(1, st.gn.t / L.T_GNAW)); if(st.gn.t >= L.T_GNAW){ st.gn = null; ring.visible = false; doAct(a); } } }
+    const a = L.action(P, st.w, st.x, st.z), ak = a ? (a.type === "push" || a.type === "roll" ? "push" : a.type === "switch" || a.type === "timer" ? "sw" : a.type === "hole" ? "hole" : "gnaw") : ""; if(ak !== st.actKey){ st.actKey = ak; const b = $("hAct"); b.disabled = !ak; b.firstChild.textContent = ak ? X.act[ak] : X.act.none; }
+    if(st.gn){ if(!a || a.type !== st.gn.type || a.i !== st.gn.i){ st.gn = null; ring.visible = false; } else { const p = gnawSpot(st.gn); st.gn.t += dt; st.face = Math.atan2(p[0] - st.x, p[2] - st.z); ring.position.set(p[0], p[1], p[2] + (st.offZ || 0)); ring.visible = true; drawRing(Math.min(1, st.gn.t / L.T_GNAW)); if(st.gn.t >= L.T_GNAW){ st.gn = null; ring.visible = false; doAct(a); } } }
     /* kurios lempos dabar šviečia: jungikliai, mygtukai (dėžė ar pati pelytė), laikmačiai, žybsėjimas */
     const on = L.onAt(P, st.w, st.x, st.z, t), ok2 = on.join(); if(ok2 !== st.onKey){ st.on = on; st.onKey = ok2; syncLamps(); }
     st.mbt.forEach((o, i) => { const d = L.pressed(P, st.w, i, st.x, st.z); if(d !== o.down){ o.down = d; MK.sfx.tap(); } o.cap.position.y += ((d ? 0.035 : 0.09) - o.cap.position.y) * Math.min(1, dt * 18); });
     let left = -1; P.timers.forEach((k, i) => { const r = st.w.tmr[i] - t; if(r > 0) left = Math.max(left, r); st.mtm[i].hand.rotation.z = r > 0 ? -r / k[3] * Math.PI * 2 : 0; }); const ls = left > 0 ? Math.ceil(left) : -1; if(ls !== st.tmrS){ st.tmrS = ls; const e = $("hC"); e.hidden = ls < 0; if(ls >= 0){ e.textContent = X.timer(ls); MK.sfx.tap(); } }
     /* šviesa ir katinas */
-    const lamp = st.safe > 0 ? false : L.lit(cat ? L.withCat(st.obs, P.cat, t) : st.obs, P.lamps, st.on, st.x, st.z, t), eyes = !!cat && st.safe <= 0 && L.catSees(st.obs, P.cat, cat, st.x, st.z); st.isLit = lamp || eyes; if(st.safe > 0) st.safe -= dt;
+    const lamp = st.safe > 0 ? false : L.lit(cat ? L.withCat(st.obs, P.cat, t) : st.obs, st.lamps, st.on, st.x, st.z, t), eyes = !!cat && st.safe <= 0 && L.catSees(st.obs, P.cat, cat, st.x, st.z); st.isLit = lamp || eyes; if(st.safe > 0) st.safe -= dt;
     st.meter = Math.max(0, Math.min(1, st.meter + (eyes ? dt / L.T_CAT : lamp ? dt / L.T_SEE : -dt / L.T_HIDE)));
     if(st.meter >= 1) fail(eyes ? X.catSaw : X.seen); else if(cat && st.safe <= 0 && Math.hypot(cat[0] - st.x, cat[1] - st.z) < L.CAT_TOUCH) fail(X.cat);
-    else if(L.atDoor(st.x, st.z)){ st.doneT = 1.0; say(X.door, "good"); st.msgT = 1.2; MK.sfx.good(); }
+    else if(L.atDoor(st.x, st.z)){ if(st.parts.length > 1 && st.pi === 0) goPart(1); else { st.doneT = 1.0; say(X.door, "good"); st.msgT = 1.2; MK.sfx.good(); } }
+    else if(st.pi === 1 && L.atBack(st.x, st.z)) goPart(0);
   }
   const bar = $("hBar"); if(bar) bar.firstChild.style.width = st.meter * 100 + "%";
   if(st.msgT > 0){ st.msgT -= dt; if(st.msgT <= 0) say(""); }
-  mouse.position.set(st.x, 0, st.z); glow.position.set(st.x, 0.02, st.z); glow.material.opacity = st.isLit ? 0 : 1; mouse.rotation.y += Math.atan2(Math.sin(st.face - mouse.rotation.y), Math.cos(st.face - mouse.rotation.y)) * Math.min(1, dt * 12);
+  const oz = st.offZ || 0, hk = st.hop ? 1 - st.hop.t / 0.35 : 0, mx = st.x + (st.hop ? st.hop.dx * hk : 0), mz = st.z + oz + (st.hop ? st.hop.dz * hk : 0);
+  mouse.position.set(mx, 0, mz); mouse.scale.setScalar(MS * (st.dive ? Math.max(0.05, Math.abs(st.dive.t - 0.18) / 0.18) : 1)); glow.position.set(mx, 0.02, mz); glow.material.opacity = st.isLit ? 0 : 1; mouse.rotation.y += Math.atan2(Math.sin(st.face - mouse.rotation.y), Math.cos(st.face - mouse.rotation.y)) * Math.min(1, dt * 12);
   PELE.animate(mouse, st.doneT > 0 ? "cheer" : st.gn ? "gnaw" : st.pushT > 0 ? "push" : st.moving ? "run" : "idle", t);
-  bang.visible = !!st.isLit; bang.position.set(st.x, 1.25 + Math.sin(t * 16) * 0.05, st.z);
+  bang.visible = !!st.isLit; bang.position.set(mx, 1.25 + Math.sin(t * 16) * 0.05, mz);
 }
 function render(){ if(dance) SD.renderer.render(ds, dcam); else if(picking && home && home.root) SD.renderer.render(home.sc, home.cam); else SD.renderer.render(hs, hcam); }
 function key(e, up){

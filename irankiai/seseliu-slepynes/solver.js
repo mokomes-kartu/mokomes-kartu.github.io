@@ -15,21 +15,26 @@ const isTimeAct = P => !P.cat && P.lamps.some(l => l.rot || l.sw || l.hv) && (P.
    Atsargiai: (tamsos trukmė − 0,2 s reakcijai) × greitis + 1,6; palankiai: visa juosta prieš ir po + visa tamsos trukmė. Vienetai: 16 juostos vienetų vienam ilgio vienetui. */
 const blinkLIM = (P, opt) => { const b = P.lamps.filter(l => l.blink); if(!b.length) return opt ? 40 : 26; const off = Math.min(...b.map(l => l.blink[1])); return Math.round(16 * (opt ? 5.1 + off * L.SPEED + 0.5 : (off - 0.2) * L.SPEED + 1.6)); };
 const lim = L.RW - L.MR - PAD - 0.001, limZ = L.RL - L.MR - PAD - 0.001;
-function freeMap(P, obs, pad){ if(pad === undefined) pad = PAD; const f = new Uint8Array(N); for(let c = 0; c < N; c++){ const x = X(c), z = Z(c); f[c] = Math.abs(x) > L.RW - L.MR || Math.abs(z) > L.RL - L.MR || L.solid(obs, P.lamps, Math.max(-lim, Math.min(lim, x)), Math.max(-limZ, Math.min(limZ, z)), L.MR + pad) ? 0 : 1; } return f; }
+function freeMap(P, obs, pad, lamps){ if(pad === undefined) pad = PAD; lamps = lamps || P.lamps; const f = new Uint8Array(N); for(let c = 0; c < N; c++){ const x = X(c), z = Z(c); f[c] = Math.abs(x) > L.RW - L.MR || Math.abs(z) > L.RL - L.MR || L.solid(obs, lamps, Math.max(-lim, Math.min(lim, x)), Math.max(-limZ, Math.min(limZ, z)), L.MR + pad) ? 0 : 1; } return f; }
 /* o.win – laikmačio langas: laikmačio lempos laikomos užgesusiomis */
-function fields(P, w, o){ const obs = L.obstacles(P, w), free = freeMap(P, obs, o.opt ? 0.005 : PAD), lit = new Uint8Array(N), lobs = o.noShadow ? [] : obs, lf = o.opt ? litO : litC, w2 = o.win ? Object.assign({}, w, { tmr: P.timers.map(() => 1e9) }) : w, tt = o.win ? 0 : null; if(!o.noLight) for(let c = 0; c < N; c++) lit[c] = free[c] && lf(lobs, P.lamps, L.onAt(P, w2, X(c), Z(c), tt), X(c), Z(c), 0) ? 1 : 0; return { obs, free, lit }; }
+function fields(P, w, o){ const obs = L.obstacles(P, w, o.noShadow), lamps = L.lampsOf(P, w), free = freeMap(P, obs, o.opt ? 0.005 : PAD, lamps), lit = new Uint8Array(N), lobs = o.noShadow ? [] : obs, lf = o.opt ? litO : litC, w2 = o.win ? Object.assign({}, w, { tmr: P.timers.map(() => 1e9) }) : w, tt = o.win ? 0 : null; if(!o.noLight) for(let c = 0; c < N; c++) lit[c] = free[c] && lf(lobs, lamps, L.onAt(P, w2, X(c), Z(c), tt), X(c), Z(c), 0) ? 1 : 0;
+  /* urveliai: iš langelių, kuriuose galimas veiksmas „lįsti“, – tiesiai į kitą urvelio galą */
+  let hop = null; if(P.holes.length && !(o.skipHole === true)){ hop = new Int32Array(N).fill(-1); for(let c = 0; c < N; c++){ if(!free[c]) continue; const a = L.action(P, w, X(c), Z(c)); if(a && a.type === 'hole' && !(o.skip && o.skip(a))) hop[c] = cellOf(L.holeExit(P, a)); } }
+  return { obs, free, lit, hop }; }
 /* mažiausia pastebėjimo juostos reikšmė kiekviename langelyje (vienetas 0,025; šviesoje +2, tamsoje −3 per pustaktį) */
 function reach(F, seeds, LIM){ const m = new Int16Array(N).fill(32000), par = new Int32Array(N).fill(-1), q = []; for(const s of seeds) if(F.free[s.c] && s.m < m[s.c]){ m[s.c] = s.m; q.push(s.c); }
   for(let h = 0; h < q.length; h++){ const c = q[h], i = c % NX, j = (c / NX) | 0, mc = m[c];
     for(const [di, dj, k] of NB){ const ni = i + di, nj = j + dj; if(ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue; const n = nj * NX + ni; if(!F.free[n]) continue; if(k === 3 && (!F.free[j * NX + ni] || !F.free[nj * NX + i])) continue;
-      const nm = F.lit[n] ? mc + 2 * k : Math.max(0, mc - 3 * k); if(nm >= LIM || nm >= m[n]) continue; m[n] = nm; par[n] = c; q.push(n); } }
+      const nm = F.lit[n] ? mc + 2 * k : Math.max(0, mc - 3 * k); if(nm >= LIM || nm >= m[n]) continue; m[n] = nm; par[n] = c; q.push(n); }
+    if(F.hop && F.hop[c] >= 0){ const n = F.hop[c], nm = F.lit[n] ? mc + 4 : Math.max(0, mc - 6); if(F.free[n] && nm < LIM && nm < m[n]){ m[n] = nm; par[n] = c; q.push(n); } } }
   return { m, par }; }
 const goalOf = (R, LIM) => { let g = -1; for(let c = 0; c < N; c++) if(R.m[c] < LIM && L.atDoor(X(c), Z(c)) && (g < 0 || R.m[c] < R.m[g])) g = c; return g; };
 /* tikslus kelias su laukimais: paieška per (langelis, juosta) nuo vienos ar kelių pradžių – tik planui atkurti. Kelio taškas: [x, z, pustakčių] */
 function pathBFS(F, starts, target, LIM){ const par = new Int32Array(N * LIM).fill(-2), q = []; for(const [c0, m0] of starts){ const t = c0 * LIM + m0; if(par[t] === -2){ par[t] = -1; q.push(t); } } let end = -1;
   for(let h = 0; h < q.length && end < 0; h++){ const s = q[h], c = (s / LIM) | 0, m = s % LIM, i = c % NX, j = (c / NX) | 0; if(target(c)){ end = s; break; }
     const go = (n, k) => { const nm = F.lit[n] ? m + 2 * k : Math.max(0, m - 3 * k); if(nm >= LIM) return; const t = n * LIM + nm; if(par[t] !== -2) return; par[t] = s; q.push(t); };
-    go(c, 2); for(const [di, dj, k] of NB){ const ni = i + di, nj = j + dj; if(ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue; const n = nj * NX + ni; if(!F.free[n]) continue; if(k === 3 && (!F.free[j * NX + ni] || !F.free[nj * NX + i])) continue; go(n, k); } }
+    go(c, 2); for(const [di, dj, k] of NB){ const ni = i + di, nj = j + dj; if(ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue; const n = nj * NX + ni; if(!F.free[n]) continue; if(k === 3 && (!F.free[j * NX + ni] || !F.free[nj * NX + i])) continue; go(n, k); }
+    if(F.hop && F.hop[c] >= 0 && F.free[F.hop[c]]) go(F.hop[c], 2); }
   if(end < 0) return null; const p = []; for(let s = end; s >= 0; s = par[s]) p.push((s / LIM) | 0); p.reverse(); return p; }
 /* pasiekiamumas su laikmačio langu: m[l][c] – mažiausia juosta langelyje c, kai lango (lempa užgesusi) liko l pustakčių; l = 0 – langas baigėsi */
 function reachT(Fon, Foff, seeds, LIM, S, wantPar){
@@ -41,7 +46,8 @@ function reachT(Fon, Foff, seeds, LIM, S, wantPar){
   const entry = wantPar ? m[0].slice() : null, m0 = m[0], q = []; for(let c = 0; c < N; c++) if(m0[c] < LIM) q.push(c);
   for(let h = 0; h < q.length; h++){ const c = q[h], i = c % NX, j = (c / NX) | 0, mc = m0[c];
     for(const [di, dj, k] of NB){ const ni = i + di, nj = j + dj; if(ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue; const n = nj * NX + ni; if(!Fon.free[n]) continue; if(k === 3 && (!Fon.free[j * NX + ni] || !Fon.free[nj * NX + i])) continue;
-      const nm = Fon.lit[n] ? mc + 2 * k : Math.max(0, mc - 3 * k); if(nm >= LIM || nm >= m0[n]) continue; m0[n] = nm; q.push(n); } }
+      const nm = Fon.lit[n] ? mc + 2 * k : Math.max(0, mc - 3 * k); if(nm >= LIM || nm >= m0[n]) continue; m0[n] = nm; q.push(n); }
+    if(Fon.hop && Fon.hop[c] >= 0){ const n = Fon.hop[c], nm = Fon.lit[n] ? mc + 4 : Math.max(0, mc - 6); if(Fon.free[n] && nm < LIM && nm < m0[n]){ m0[n] = nm; q.push(n); } } }
   return { m, par, entry };
 }
 /* kelias nuo mazgo pradžios iki tikslo: tl > 0 – langelis tc lange (liko tl), tl = 0 – po lango; grąžina [[x, z, pustakčių], ...] */
@@ -56,25 +62,47 @@ const INSTANT = { push: 1, roll: 1, switch: 1, timer: 1 }, GNAW_T = Math.round(L
 function solveStatic(lv, o = {}){
   const P = L.parse(lv), LIM = o.LIM || blinkLIM(P, o.opt), maxD = o.maxDepth === undefined ? 8 : o.maxDepth, maxS = o.maxStates || 3000, seen = new Set();
   const S = P.timers.length ? (o.opt ? Math.ceil(P.timers[0][3] / HT) + 2 : Math.floor((P.timers[0][3] - 0.4) / HT)) : 0, fc = new Map(), FF = w => { const k = JSON.stringify(w); let v = fc.get(k); if(!v){ const Fon = fields(P, w, o); v = [Fon, S ? fields(P, w, Object.assign({ win: true }, o)) : Fon]; if(fc.size > 600) fc.clear(); fc.set(k, v); } return v; };
-  let queue = [{ w: o.world0 || L.world0(P), seeds: [{ c: cellOf(o.from || P.start), m: 0, left: 0 }], d: 0, prev: null }], count = 0;
+  let queue = [{ w: o.world0 || L.world0(P), seeds: [{ c: cellOf(o.from || P.start), m: 0, left: 0 }], d: 0, prev: null }], count = 0, trapped = 0;
   for(let h = 0; h < queue.length; h++){ const nd = queue[h], [Fon, Foff] = FF(nd.w), Sn = Math.max(0, ...nd.seeds.map(q => Math.min(S, q.left || 0))), R = reachT(Fon, Foff, nd.seeds, LIM, Sn), m0 = R.m[0]; let sig = 0, rest = 0; for(let c = 0; c < N; c++) if(m0[c] === 0){ sig = (sig * 31 + c) >>> 0; rest++; }
     const sd = nd.seeds[0], key = JSON.stringify(nd.w) + '|' + (rest ? sig + ':' + rest : 's' + sd.c + ':' + sd.m) + (sd.left ? '|T' + sd.c + ':' + sd.left : ''); if(seen.has(key)) continue; seen.add(key); if(++count > maxS) return { ok: false, over: true, states: count };
     let gl = -1; for(let l = Sn; l >= 0 && gl < 0; l--) for(let c = 0; c < N; c++) if(R.m[l][c] < LIM && L.atDoor(X(c), Z(c))){ gl = l; break; }
-    if(gl >= 0){ let plan = null; if(o.plan){ const chain = []; for(let k = nd; k; k = k.prev) chain.push(k); chain.reverse(); plan = chain.map((k, i) => { const [A, B] = FF(k.w), nx = chain[i + 1]; const Sk = Math.max(0, ...k.seeds.map(q => Math.min(S, q.left || 0))); return nx ? { path: pathNode(A, B, k.seeds, LIM, Sk, c => c === nx.via.c, nx.via.l), act: nx.via.a } : { path: pathNode(A, B, k.seeds, LIM, Sk, c => L.atDoor(X(c), Z(c)), gl), act: null }; }); } return { ok: true, depth: nd.d, states: count, plan }; }
+    if(gl >= 0){ let plan = null; if(o.plan){ const chain = []; for(let k = nd; k; k = k.prev) chain.push(k); chain.reverse(); plan = chain.map((k, i) => { const [A, B] = FF(k.w), nx = chain[i + 1]; const Sk = Math.max(0, ...k.seeds.map(q => Math.min(S, q.left || 0))); return nx ? { path: pathNode(A, B, k.seeds, LIM, Sk, c => c === nx.via.c, nx.via.l), act: nx.via.a } : { path: pathNode(A, B, k.seeds, LIM, Sk, c => L.atDoor(X(c), Z(c)), gl), act: null }; }); } return { ok: true, depth: nd.d, states: count, plan, trapped }; }
     if(o.noAct || nd.d >= maxD) continue; const acts = new Map();
-    for(let c = 0; c < N; c++){ if(!Fon.free[c]) continue; let l = -1; for(let k = Sn; k >= 0; k--) if(R.m[k][c] < LIM){ l = k; break; } if(l < 0) continue; const a = L.action(P, nd.w, X(c), Z(c)); if(!a || !a.ok || (o.skip && o.skip(a))) continue;
+    for(let c = 0; c < N; c++){ if(!Fon.free[c]) continue; let l = -1; for(let k = Sn; k >= 0; k--) if(R.m[k][c] < LIM){ l = k; break; } if(l < 0) continue; const a = L.action(P, nd.w, X(c), Z(c)); if(!a || !a.ok || a.type === 'hole' || (o.skip && o.skip(a))) continue;
       if(!INSTANT[a.type] && ((l >= GNAW_T ? Foff : Fon).lit[c] || Fon.lit[c] && l < GNAW_T)) continue; const k = a.type + a.i + ',' + (a.dc || 0) + ',' + (a.dr || 0), b = acts.get(k), mm = R.m[l][c]; if(!b || l > b.l || (l === b.l && mm < b.m)) acts.set(k, { a, c, m: mm, l }); }
-    for(const v of acts.values()){ const t = v.a.type; queue.push({ w: t === 'timer' ? nd.w : L.apply(P, nd.w, v.a, 0), seeds: [{ c: v.c, m: INSTANT[t] ? v.m : 0, left: t === 'timer' ? S : INSTANT[t] ? v.l : Math.max(0, v.l - GNAW_T) }], d: nd.d + 1, prev: nd, via: v }); } }
-  return { ok: false, states: count };
+    for(const v of acts.values()){ const t = v.a.type; if(P.gates.length && t !== 'timer' && !FF(L.apply(P, nd.w, v.a, 0))[0].free[v.c]) trapped++;
+      queue.push({ w: t === 'timer' ? nd.w : L.apply(P, nd.w, v.a, 0), seeds: [{ c: v.c, m: INSTANT[t] ? v.m : 0, left: t === 'timer' ? S : INSTANT[t] ? v.l : Math.max(0, v.l - GNAW_T) }], d: nd.d + 1, prev: nd, via: v }); } }
+  return { ok: false, states: count, trapped };
+}
+/* dvigubas kambarys (du kambariai su perėjimu pro duris pirmyn ir atgal, be judančių lempų ir laikmačių): paieška per abiejų kambarių būsenas.
+   lvs = [pirmas, antras]; o.skip(a, kambario nr.) – uždrausti veiksmą; grąžina mažiausią veiksmų skaičių ir (o.plan) planą: [{ part, path, act | go }] */
+function solveDouble(lvs, o = {}){
+  const Ps = lvs.map(L.parse), LIM = o.LIM || (o.opt ? 40 : 26), maxD = o.maxDepth === undefined ? 30 : o.maxDepth, maxS = o.maxStates || 8000, seen = new Set();
+  const fcs = [new Map(), new Map()], FF = (r, w) => { const k = JSON.stringify(w); let v = fcs[r].get(k); if(!v){ v = fields(Ps[r], w, o.skip ? Object.assign({}, o, { skip: a => o.skip(a, r) }) : o); fcs[r].set(k, v); } return v; };
+  const ENT = cellOf(L.ENTRY), BCK = cellOf(L.BACK), buckets = [[{ r: 0, ws: o.worlds || [L.world0(Ps[0]), L.world0(Ps[1])], seeds: [{ c: cellOf(Ps[0].start), m: 0 }], d: 0, prev: null, via: null }]]; let count = 0, trapped = 0;
+  for(let d = 0; d < buckets.length; d++){ const queue = buckets[d] || [];
+    for(let h = 0; h < queue.length; h++){ const nd = queue[h], r = nd.r, P = Ps[r], w = nd.ws[r], F = FF(r, w), R = reach(F, nd.seeds, LIM); let sig = 0, rest = 0; for(let c = 0; c < N; c++) if(R.m[c] === 0){ sig = (sig * 31 + c) >>> 0; rest++; }
+      const sd = nd.seeds[0], key = r + JSON.stringify(nd.ws) + '|' + (rest ? sig + ':' + rest : 's' + sd.c + ':' + sd.m); if(seen.has(key)) continue; seen.add(key); if(++count > maxS) return { ok: false, over: true, states: count };
+      const g = goalOf(R, LIM);
+      if(r === 1 && g >= 0){ let plan = null; if(o.plan){ const chain = []; for(let k = nd; k; k = k.prev) chain.push(k); chain.reverse(); plan = chain.map((k, i) => { const Fk = FF(k.r, k.ws[k.r]), nx = chain[i + 1], st = k.seeds.map(q => [q.c, q.m]), pth = pathBFS(Fk, st, nx ? c => c === nx.via.c : c => L.atDoor(X(c), Z(c)), LIM); return { part: k.r, path: pth ? pth.map(c => [X(c), Z(c)]) : null, act: nx && nx.via.a ? nx.via.a : null, go: nx ? (nx.via.a ? null : nx.via.go) : 'door' }; }); }
+        return { ok: true, depth: nd.d, states: count, plan, trapped }; }
+      if(r === 0 && g >= 0) queue.push({ r: 1, ws: nd.ws, seeds: [{ c: ENT, m: R.m[g] }], d, prev: nd, via: { go: 1, c: g } });
+      if(r === 1){ let b = -1; for(let c = 0; c < N; c++) if(R.m[c] < LIM && L.atBack(X(c), Z(c)) && (b < 0 || R.m[c] < R.m[b])) b = c; if(b >= 0) queue.push({ r: 0, ws: nd.ws, seeds: [{ c: BCK, m: R.m[b] }], d, prev: nd, via: { go: 0, c: b } }); }
+      if(o.noAct || d >= maxD) continue; const acts = new Map();
+      for(let c = 0; c < N; c++){ if(!F.free[c] || R.m[c] >= LIM) continue; const a = L.action(P, w, X(c), Z(c)); if(!a || !a.ok || a.type === 'hole' || (o.skip && o.skip(a, r))) continue; if(!INSTANT[a.type] && F.lit[c]) continue;
+        const k = a.type + a.i + ',' + (a.dc || 0) + ',' + (a.dr || 0), b = acts.get(k), mm = R.m[c]; if(!b || mm < b.m) acts.set(k, { a, c, m: mm }); }
+      for(const v of acts.values()){ const nw = L.apply(P, w, v.a, 0), ws = nd.ws.slice(); ws[r] = nw; ws[1 - r] = L.applyFar(ws[1 - r], L.farOf(P, v.a)); if(P.gates.length && !FF(r, nw).free[v.c]) trapped++;
+        (buckets[d + 1] = buckets[d + 1] || []).push({ r, ws, seeds: [{ c: v.c, m: INSTANT[v.a.type] ? v.m : 0 }], d: d + 1, prev: nd, via: v }); } } }
+  return { ok: false, states: count, trapped };
 }
 /* judančios lempos ar katinas: paieška laike (be veiksmų). mode: real | noshadow | nolight; grąžina trukmę arba -1; su path – ir kelią kas pustaktį */
 function solveDyn(lv, o = {}){
-  const P = L.parse(lv), w = L.world0(P), LIM = o.LIM || (o.opt ? 40 : 26), M = 41, W = 3, K = M * W, obs = L.obstacles(P, w), free = freeMap(P, obs, o.opt ? 0.005 : PAD), lf = o.opt ? litO : litC, lobs = o.noShadow ? [] : obs, maxT = o.maxT || 1100, layers = [], lits = [], bans = [];
+  const P = L.parse(lv), w = L.world0(P), LIM = o.LIM || (o.opt ? 40 : 26), M = 41, W = 3, K = M * W, obs = L.obstacles(P, w), LS = L.lampsOf(P, w), free = freeMap(P, obs, o.opt ? 0.005 : PAD, LS), lf = o.opt ? litO : litC, lobs = o.noShadow ? [] : obs, maxT = o.maxT || 1100, layers = [], lits = [], bans = [];
   let cur = new Uint8Array(N * K); cur[cellOf(o.from || P.start) * K] = 1; const goal = o.goal || L.atDoor, t0 = o.t0 || 0; let end = null, T = -1;
   for(let step = 0; step < maxT && !end; step++){ const t = t0 + (step + 1) * HT, nxt = new Uint8Array(N * K), litM = new Int8Array(N).fill(-1), cat = P.cat ? L.catPos(P.cat, t) : null, ob2 = cat ? L.withCat(lobs, P.cat, t) : lobs; let any = false;
     const sees = (x, z) => L.catSees(obs, P.cat, cat, x, z), gz = c => { const x = X(c), z = Z(c), a = sees(x - MG, z - MG), b = sees(x + MG, z - MG), d = sees(x - MG, z + MG), e = sees(x + MG, z + MG); return o.opt ? a && b && d && e : a || b || d || e; };
     /* 0 – tamsu, 1 – apšviesta lempos, 2 – mato katinas (juosta pildosi greičiau) */
-    const isLit = c => { if(litM[c] < 0) litM[c] = cat && !o.noGaze && gz(c) ? 2 : !o.noLight && lf(ob2, P.lamps, L.onAt(P, w, X(c), Z(c), t), X(c), Z(c), t) ? 1 : 0; return litM[c]; }, stp = (m, v) => v === 2 ? m + 4 : v === 1 ? m + 2 : Math.max(0, m - 3), ban = c => cat && Math.hypot(X(c) - cat[0], Z(c) - cat[1]) < L.CAT_TOUCH + 0.3;
+    const isLit = c => { if(litM[c] < 0) litM[c] = cat && !o.noGaze && gz(c) ? 2 : !o.noLight && lf(ob2, LS, L.onAt(P, w, X(c), Z(c), t), X(c), Z(c), t) ? 1 : 0; return litM[c]; }, stp = (m, v) => v === 2 ? m + 4 : v === 1 ? m + 2 : Math.max(0, m - 3), ban = c => cat && Math.hypot(X(c) - cat[0], Z(c) - cat[1]) < L.CAT_TOUCH + 0.3;
     if(o.path){ layers.push(cur); lits.push(litM); bans.push(cat); }
     for(let c = 0; c < N && !end; c++){ const i = c % NX, j = (c / NX) | 0; for(let k = 0; k < K; k++){ if(!cur[c * K + k]) continue; any = true; const m = (k / W) | 0, wt = k % W; if(ban(c)) continue;
       if(wt > 0){ const nm = stp(m, isLit(c)); if(nm < LIM) nxt[(c * M + nm) * W + wt - 1] = 1; continue; }
@@ -102,11 +130,11 @@ function periodOf(P){ let PT = 1; const add = p => { const n = Math.round(p / HT
 /* lempos greitis, kad periodas būtų lygiai n pustakčių */
 const speedFor = n => 2 * Math.PI / (n * HT);
 function solveTime(lv, o = {}){
-  const P = L.parse(lv); if(P.cat || P.timers.length) throw new Error('solveTime: katinas ir laikmačiai nepalaikomi');
+  const P = L.parse(lv); if(P.cat || P.timers.length || P.gates.length || P.holes.length) throw new Error('solveTime: katinas, laikmačiai, vartai ir urveliai nepalaikomi');
   const LIM = o.LIM || (o.opt ? 40 : 26), PT = periodOf(P), lf = o.opt ? litO : litC, AC = o.AC || (o.opt ? 1 : 6), maxT = o.maxT || 40000, maxW = o.maxWorlds || 400, RING = 32;
-  const worlds = [], widx = new Map(), wkey = w => JSON.stringify([w.boxes, w.wheels, w.cheese, w.ropes, w.on, w.dead]);
-  const getW = w => { const k = wkey(w); let i = widx.get(k); if(i === undefined){ if(worlds.length >= maxW) return -1; const obs = L.obstacles(P, w); i = worlds.length; worlds.push({ w, obs, lobs: o.noShadow ? [] : obs, free: freeMap(P, obs, o.opt ? 0.005 : PAD), lit: new Uint8Array(PT * N).fill(255), best: new Uint8Array(PT * N).fill(255), act: new Array(N) }); widx.set(k, i); } return i; };
-  const lit = (W, c, s) => { const p = s % PT, k = p * N + c; let v = W.lit[k]; if(v === 255){ const x = X(c), z = Z(c), t = p * HT; v = W.lit[k] = !o.noLight && lf(W.lobs, P.lamps, L.onAt(P, W.w, x, z, t), x, z, t) ? 1 : 0; } return v; };
+  const worlds = [], widx = new Map(), wkey = w => JSON.stringify([w.boxes, w.wheels, w.cheese, w.ropes, w.on, w.dead, w.low, w.cut]);
+  const getW = w => { const k = wkey(w); let i = widx.get(k); if(i === undefined){ if(worlds.length >= maxW) return -1; const obs = L.obstacles(P, w), lamps = L.lampsOf(P, w); i = worlds.length; worlds.push({ w, obs, lamps, lobs: o.noShadow ? [] : obs, free: freeMap(P, obs, o.opt ? 0.005 : PAD, lamps), lit: new Uint8Array(PT * N).fill(255), best: new Uint8Array(PT * N).fill(255), act: new Array(N) }); widx.set(k, i); } return i; };
+  const lit = (W, c, s) => { const p = s % PT, k = p * N + c; let v = W.lit[k]; if(v === 255){ const x = X(c), z = Z(c), t = p * HT; v = W.lit[k] = !o.noLight && lf(W.lobs, W.lamps, L.onAt(P, W.w, x, z, t), x, z, t) ? 1 : 0; } return v; };
   const actOf = (W, c) => { let a = W.act[c]; if(a === undefined){ a = L.action(P, W.w, X(c), Z(c)); if(!a || !a.ok || (o.skip && o.skip(a))) a = null; else { a = { a, wi: getW(L.apply(P, W.w, a, 0)) }; } W.act[c] = a; } return a; };
   const layers = Array.from({ length: RING }, () => new Map()), pool = [], alloc = () => pool.pop() || { m: new Uint8Array(N).fill(255), par: o.path ? new Int32Array(N) : null, list: [] };
   let pending = 0, over = false;
@@ -136,13 +164,13 @@ function solveTime(lv, o = {}){
   res.path = path; res.acts = acts; res.finalW = worlds[nW[end]].w; return res;
 }
 /* kambarys be nurodyto daikto (spąstų patikrai): sūris išimamas iš žemėlapio, kiti daiktai – iš sąrašų */
-function without(lv, t, i){ const v = JSON.parse(JSON.stringify(lv)); if(t === 'cheese'){ let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === 'S' && k++ === i ? '.' : ch).join('')); } else if(t === 'push' || t === 'roll'){ const C = t === 'push' ? 'B' : 'W'; let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === C && k++ === i ? '.' : ch).join('')); } else v[t === 'rope' ? 'ropes' : t === 'cable' ? 'cables' : t + 'es'].splice(i, 1); return v; }
-function map(lv, times, w){ const P = L.parse(lv); w = w || L.world0(P); const obs0 = L.obstacles(P, w);
-  const one = t => { const obs = L.withCat(obs0, P.cat, t), rows = []; for(let j = 0; j < NZ; j += 2){ let s = ''; for(let i = 0; i < NX; i++){ const x = gx(i), z = gz(j); let ch = L.solid(obs, [], x, z, 0.01) ? '#' : L.lit(obs, P.lamps, L.onAt(P, w, x, z, null), x, z, t) ? '.' : ' ';
-      for(const o of obs) if(Math.abs(o[1] - x) < 0.3 && Math.abs(o[2] - z) < 0.3 && ch === '#') ch = o[6] === 'B' ? 'B' : o[6] === 'S' ? 'S' : o[6] === '=' ? '=' : o[6] === 'cat' ? 'C' : o[6] === 'X' ? 'X' : '#';
-      if(P.tubes.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.2)) ch = 'T'; if(Math.hypot(P.start[0] - x, P.start[1] - z) < 0.2) ch = 'M'; for(const l of P.lamps) if(Math.hypot(l.x - x, l.z - z) < 0.2) ch = 'L';
-      for(const q of P.ropes) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'r'; for(const q of P.cables) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'k'; for(const q of P.switches) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'j'; for(const q of P.buttons) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2 && ch !== 'B') ch = 'm'; s += ch; } rows.push('|' + s + '|'); } return rows; };
+function without(lv, t, i){ const v = JSON.parse(JSON.stringify(lv)); if(t === 'cheese'){ let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === 'S' && k++ === i ? '.' : ch).join('')); } else if(t === 'push' || t === 'roll'){ const C = t === 'push' ? 'B' : 'W'; let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === C && k++ === i ? '.' : ch).join('')); } else v[t === 'rope' ? 'ropes' : t === 'cable' ? 'cables' : t === 'drop' ? 'drops' : t === 'hole' ? 'holes' : t + 'es'].splice(i, 1); return v; }
+function map(lv, times, w){ const P = L.parse(lv); w = w || L.world0(P); const obs0 = L.obstacles(P, w), LS = L.lampsOf(P, w);
+  const one = t => { const obs = L.withCat(obs0, P.cat, t), rows = []; for(let j = 0; j < NZ; j += 2){ let s = ''; for(let i = 0; i < NX; i++){ const x = gx(i), z = gz(j); let ch = L.solid(obs, [], x, z, 0.01) ? '#' : L.lit(obs, LS, L.onAt(P, w, x, z, null), x, z, t) ? '.' : ' ';
+      for(const o of obs) if(Math.abs(o[1] - x) < 0.3 && Math.abs(o[2] - z) < 0.3 && ch === '#') ch = o[6] === 'B' ? 'B' : o[6] === 'S' ? 'S' : o[6] === '=' ? '=' : o[6] === 'cat' ? 'C' : o[6] === 'X' ? 'X' : o[6] === 'G' ? 'G' : o[6] === 'W' ? 'W' : '#';
+      if(P.tubes.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.2)) ch = 'T'; if(Math.hypot(P.start[0] - x, P.start[1] - z) < 0.2) ch = 'M'; for(const l of LS) if(Math.hypot(l.x - x, l.z - z) < 0.2) ch = 'L'; for(const g of P.gates) if(Math.hypot(L.cx(g[0]) - x, L.cz(g[1]) - z) < 0.2) ch = 'j'; for(const h of P.holes) for(const e of [0, 2]) if(Math.hypot(L.cx(h[e]) - x, L.cz(h[e + 1]) - z) < 0.2) ch = 'o'; for(const q of P.drops) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'd';
+      for(const q of P.ropes) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'r'; for(const q of P.cables) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'k'; for(const q of P.switches) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'p'; for(const q of P.buttons) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2 && ch !== 'B') ch = 'm'; s += ch; } rows.push('|' + s + '|'); } return rows; };
   const ms = (times || [0]).map(one); return ms[0].map((r, k) => ms.map(m => m[k]).join('  ')).join('\n'); }
 /* ar pradžios vieta visada saugi (nei lempos, nei katino žvilgsnio) */
-function startSafe(lv){ const P = L.parse(lv), w = L.world0(P), obs = L.obstacles(P, w), dyn = isDyn(P); for(let t = 0; t < (dyn ? 60 : 0.1); t += 0.15){ const cat = P.cat ? L.catPos(P.cat, t) : null, ob2 = L.withCat(obs, P.cat, t); for(const [dx, dz] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]){ const x = P.start[0] + dx, z = P.start[1] + dz; if(Math.abs(x) > 4.2 || Math.abs(z) > 7.2) continue; if(L.lit(ob2, P.lamps, L.onAt(P, w, x, z, dyn ? t : null), x, z, t) || (cat && L.catSees(obs, P.cat, cat, x, z))) return false; } } return true; }
-module.exports = { L, without, solveTime, periodOf, speedFor, isTimeAct, startSafe, blinkLIM, pathBFS, reachT, solveStatic, solveDyn, fields, reach, goalOf, map, isDyn, cellOf, X, Z, N, NX, NZ, HT, gx, gz };
+function startSafe(lv){ const P = L.parse(lv), w = L.world0(P), obs = L.obstacles(P, w), LS = L.lampsOf(P, w), dyn = isDyn(P); for(let t = 0; t < (dyn ? 60 : 0.1); t += 0.15){ const cat = P.cat ? L.catPos(P.cat, t) : null, ob2 = L.withCat(obs, P.cat, t); for(const [dx, dz] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]){ const x = P.start[0] + dx, z = P.start[1] + dz; if(Math.abs(x) > 4.2 || Math.abs(z) > 7.2) continue; if(L.lit(ob2, LS, L.onAt(P, w, x, z, dyn ? t : null), x, z, t) || (cat && L.catSees(obs, P.cat, cat, x, z))) return false; } } return true; }
+module.exports = { L, without, solveDouble, freeMap, litC, litO, solveTime, periodOf, speedFor, isTimeAct, startSafe, blinkLIM, pathBFS, reachT, solveStatic, solveDyn, fields, reach, goalOf, map, isDyn, cellOf, X, Z, N, NX, NZ, HT, gx, gz };

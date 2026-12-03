@@ -1,110 +1,130 @@
-/* 4 aukštas „Graužimo grandinės“ – kambariai (greita patikra: node t4.js <nr.>; visų – node pick.js).
-   decoys: [[tipas, nr.]] – „spąstai“: šio daikto graužti nereikia, bet jis būtinas kaip šešėlis (be jo kambarys neįveikiamas).
-   traps: [[tipas, nr.]] – „spąstai“: šio veiksmo daryti nereikia, o jį padarius kambarys tampa neįveikiamas (pvz., maišas užtveria kelią).
-   2026-11-28 perdaryta: kiekviename kambaryje ≥ 6 veiksmai ar ridenimai, keli susiję daiktai, klaidingi ėjimai, o antroje pusėje vis dar reikia šešėlių. */
+/* 4 aukštas „Vartai, lempos ir urveliai“ – trečias variantas (2026-12-03): be laiko spaudimo, platūs šešėliai, kiekviename kambaryje – viena nauja mintis.
+   Patikra: node tn.js <nr.>. Tik tikrintuvui skirti laukai: traps, early, decoys (žr. tn.js). Ankstesni variantai – git istorijoje (46ecad2, f3a22ed). */
 const rad = d => d * Math.PI / 180;
-const SIDE = (z, cone, extra) => Object.assign({ x: -4, z, h: 2.8, a: 0, reach: 6, cone }, extra || {}), SIDE_R = (z, cone, extra) => Object.assign({ x: 4, z, h: 2.8, a: Math.PI, reach: 6, cone }, extra || {});
-const OVER = (x, z, cone, h, extra) => Object.assign({ x, z, h: h || 3.2, a: 0, reach: 0.01, cone }, extra || {});
-const SPD = s => 2 * Math.PI / (Math.round(s / (0.25 / 3.4 / 2)) * (0.25 / 3.4 / 2));   /* sukimosi greitis, kad periodas būtų sveikas pustakčių skaičius */
-const AIM = (x, z, h, tx, tz, cone, extra) => Object.assign({ x, z, h, a: Math.atan2(tz - z, tx - x), reach: Math.hypot(tx - x, tz - z), cone }, extra || {});
 module.exports = [
-  /* 4-1 Trys sūriai – viena tvarka (rasta paieška arena4.js): apačioje ankšta arena. Žema lempa rytuose uždengta sūriu – jį graužti reikia,
-     nes tik pro ten išeinama, bet tik paskutinį, kai dėžė jau beveik ant mygtuko (anksčiau – šviesa užlieja areną). Kiti du sūriai užtveria dėžės kelią.
-     Dėžė ant mygtuko užgesina didžiąją lempą; viršuje – įstriža lempa iš kampo ir dėžių šešėliai. 7 veiksmai, 10 klaidingų ėjimų. */
+  /* 4-1 Šešėlis – raktas (nauja: vartai su šviesos jutikliu). Pietuose žema lempa šviečia išilgai 12 eilutės į jutiklį kairėje – vartai uždaryti.
+     Dėžę reikia nustumti į tą eilutę (pro vienintelį tarpą tarp dėžių), kad jos šešėlis uždengtų jutiklį. Toliau – antri vartai, jie atviri, nes jų jutiklis
+     tamsoje už sienos: tiesiausią kelią užkimšęs sūris, o į jį nutaikyta kabanti lempa. Išgraužus sūrį šviesa pro skylę krenta ant jutiklio ir vartai užsidaro
+     (spąstai) – reikia eiti aplink. Suolai vietoj sienų – kad vartai ir jutikliai būtų matomi. */
   { map: [
     ".........",
-    "...T.....",
     ".........",
-    "....#....",
+    "====.====",
+    "......T..",
+    ".........",
+    ".XXXSXXXX",
+    ".....XXXX",
+    "===.=====",
+    "M........",
+    "..B......",
+    ".........",
+    "#g###.###",
+    "..T......",
+    ".........",
+    "........."],
+    lamps: [{ x: 4, z: 5, h: 1.8, a: Math.PI, reach: 6, cone: 0.25 }, { x: 0, z: -0.7, h: 1.0, a: -Math.PI / 2, reach: 3.3, cone: 0.3, hang: true }],
+    gates: [[0, 12, [[3, 7]]], [4, 3, [[4, 2]]]], decoys: [["cheese", 0]], traps: [["cheese", 0]] },
+  /* 4-2 Lempa ant virvės (nauja: nugraužus virvę lempa nusileidžia – šviesa krenta arčiau jos). Jutiklį šviečia dvi lempos: žema šoninė (ją uždengia dėžės šešėlis)
+     ir kabanti F pietryčiuose (nuleista ji jutiklio nebepasiekia). Koridorių prie vartų šviečia kabanti S; nuleista ji šviečia tik į koridoriaus galą – ten, kur F virvės kuoliukas.
+     Todėl pirma – F virvė, tik paskui S (early: S pirma – nebeįveikiama). */
+  { map: [
+    "...X.X...",
+    "...X.X...",
+    "...X.X...",
+    "...X.X===",
+    ".....=.T.",
+    ".=======.",
     ".........",
     ".........",
+    ".........",
+    ".........",
+    "...B.....",
+    ".........",
+    ".#...O...",
     "........T",
-    "#........",
-    "......#..",
-    ".........",
-    ".........",
-    "XXXXXXXgg",
-    "....S..S.",
-    "..XSB.M..",
-    "....X...."],
-    lamps: [OVER(0, -1, 1.05, 3.4), { x: 4, z: 5, h: 0.9, a: Math.PI, reach: 6, cone: 0.35 }, { x: -4, z: -7, h: 2.2, a: 1.1071, reach: 6.7082, cone: 0.6 }], buttons: [[7, 14, [0]]] },
-  /* 4-2 Riedantis sūrio ratas (rasta paieška arena4.js): ratas rieda, kol atsitrenkia. Jį reikia sustabdyti ant mygtuko (užgęsta didžioji lempa):
-     6 ridenimai, kiekvienas kitas ridenimas – vienintelis teisingas. Viršuje – žemyn šviečianti durų lempa, dėžių šešėliai ir šluojantis prožektorius (reikia palaukti). */
-  { map: [
-    ".........",
-    "T........",
-    ".........",
-    ".........",
-    ".........",
-    ".........",
-    "....#.#..",
-    ".........",
-    ".........",
-    "XXXXggXXX",
-    ".X.X.....",
-    "......X.X",
-    ".X.......",
-    "..W.X..X.",
-    "........M"],
-    lamps: [OVER(0, -3, 1.05, 3.4), { x: 4, z: 6, h: 0.9, a: Math.PI, reach: 6, cone: 0.5 }, { x: 0, z: -6, h: 2, a: rad(90), reach: 4, cone: 0.65 }, SIDE(-3, 0.5, { sw: [0.6, SPD(8)] })], buttons: [[4, 12, [0]]] },
-  /* 4-3 Maišas – tiltas ar užtvara (rasta paieška arena4.js): apačioje arena, žema lempa vakaruose šviečia išilgai apatinės eilės.
-     Vienas maišas nukrenta prieš pat lempą ir ją uždengia (bet tik tada, kai dėžė jau pastumta į reikiamą vietą), kitas nukrenta ant dėžės kelio ir jį užtveria.
-     Dėžė ant mygtuko užgesina didžiąją lempą; viršuje – įstriža lempa iš kampo ir dėžių šešėliai. */
-  { map: [
-    ".........",
-    ".........",
-    "T.....#..",
-    ".........",
-    ".........",
-    ".........",
-    "..#......",
-    ".....#...",
-    ".........",
-    ".........",
-    "XXXXXXXgg",
-    "..M..B...",
-    "........T",
-    ".....X...",
-    "..X...X.."],
-    lamps: [OVER(0, -2, 1.05, 3.4), { x: -4, z: 7, h: 1.2, a: 0, reach: 6, cone: 0.35 }, { x: -4, z: -7, h: 2.6, a: rad(45), reach: 8.4853, cone: 0.6 }], buttons: [[1, 13, [0]]], ropes: [[8, 12, 1, 14], [2, 12, 4, 13]], traps: [["rope", 1]] },
-  /* 4-4 Kabelis ar mygtukas? (rasta paieška arena4.js): apačioje arena. Du kabeliai: vienas – didžiosios lempos, kitas – žemos arenos lempos;
-     durų lempą užgesina tik dėžė ant mygtuko. Dėžės kelią užtveria sūris ir sienos, todėl tvarka svarbi: 12 veiksmų, 9 klaidingi ėjimai.
-     Viršuje – įstriža lempa iš kampo, dėžių šešėliai ir šluojantis prožektorius. */
-  { map: [
-    ".........",
-    ".........",
-    ".........",
-    "........T",
-    ".........",
-    ".........",
-    ".........",
-    ".....#...",
-    "..#......",
-    ".........",
-    "ggXXXXXXX",
-    "..X......",
-    "......B..",
-    ".X.M.S...",
-    "......X.."],
-    lamps: [OVER(0, -2, 1.05, 3.4), { x: 4, z: 5, h: 1.2, a: Math.PI, reach: 6, cone: 0.35 }, OVER(0, -6, 1.0, 3.2), AIM(4, -7, 2.2, -1, -3, 0.7), SIDE(-1, 0.5, { sw: [0.6, SPD(8)] })], buttons: [[0, 11, [2]]], cables: [[3, 14, 0], [3, 12, 1]] },
-  /* 4-5 Švyturio sala (finalas): virš suolų salos sukasi švyturys (6 s ratas, prieš pelytės ėjimo kryptį). Koridoriaus įėjimą užstoja dėžė –
-     ją reikia stumti koridoriumi aukštyn ir slėptis už jos, kai artėja šviesa. Durys užkimštos sūriu, o graužimo vietą nuolat šviečia žema rytų lempa:
-     ją uždengia tik teisingas maišas. Kitas maišas nukrenta į siauriausią koridoriaus vietą ir jį užtveria (spąstai). */
-  { map: [
-    "T..=.=..T",
-    "...=S=...",
-    ".........",
-    ".........",
-    "..=======",
-    ".========",
-    "..=======",
-    "..=======",
-    "..=======",
-    "..=======",
-    "..=======",
-    "..=======",
-    ".........",
-    "=B=======",
     "M........"],
-    lamps: [{ x: 0, z: 0, h: 3.0, a: 0, reach: 3, cone: 1.0, rot: -SPD(6) }, { x: 4, z: -5, h: 1.0, a: Math.PI, reach: 6, cone: 0.25 }], ropes: [[5, 14, 6, 2], [2, 14, 0, 5]], traps: [["rope", 1]] },
+    lamps: [{ x: 4, z: 6.5, h: 3.4, a: -Math.PI / 2, reach: 3.4, cone: 0.37, hang: true }, { x: 3.42, z: -3, h: 3.4, a: Math.PI, reach: 3.4, cone: 0.47, hang: true }, { x: -4, z: 1, h: 1.6, a: 0, reach: 6, cone: 0.22 }],
+    drops: [[6, 4, 0, 1.2], [0, 7, 1, 1.2]], gates: [[8, 8, [[4, 3]]]], early: [["drop", 1]] },
+  /* 4-3 Lempa ant ratukų (nauja: prožektorius ant vežimėlio – stumiama dėžė su lempa, šviečia vis į šiaurę). Jutiklį rytuose šviečia žema lempa iš vakarų:
+     vežimėlį reikia nustumti į jos spindulį (12 eilutę), kad jo šešėlis uždengtų jutiklį. Bet jei vežimėlis stovi ties viduriu, jo paties šviesa užlieja kelią prie vartų –
+     jį reikia nustumti (slepiantis jo šešėlyje) į nišą kairėje, kur prožektorius šviečia į sieną. */
+  { map: [
+    "#.......O",
+    ".........",
+    ".........",
+    ".........",
+    "XXXX.XXXX",
+    ".........",
+    "O........",
+    "....T....",
+    "........M",
+    "....B....",
+    ".........",
+    "XXX......",
+    ".......T.",
+    ".........",
+    "........."],
+    lamps: [{ x: -4, z: 5, h: 1.6, a: 0, reach: 6, cone: 0.12 }, { x: 0, z: 2, h: 2.0, a: -Math.PI / 2, reach: 12, cone: 0.49, ride: 0 }],
+    gates: [[8, 12, [[4, 4]]]] },
+  /* 4-4 Urveliai ir sūrio ratas (nauja: urveliai). Apačioje – sienomis padalyta salė be šviesos: sūrio ratą reikia nuridenti ant mygtuko (užgęsta didžioji viršutinės salės lempa).
+     Paskutinį kartą ratą stumti galima tik iš nišos už sienos – į ją veda urvelis. Sūris – rato stabdys ir kartu kamštis prie antro urvelio (į viršutinę salę):
+     graužti jį galima tik tada, kai ratas jau ant mygtuko (early). Viršuje durų koridorių šviečia žema lempa – ją uždengia nukritęs maišas. */
+  { map: [
+    "...X.X...",
+    "...X.X...",
+    "...X.X...",
+    ".T.......",
+    ".........",
+    "......X..",
+    ".....X.X.",
+    "XXXXXX.XX",
+    ".......S.",
+    "....X..==",
+    "....X...T",
+    "....X....",
+    "....X.=..",
+    ".W..X....",
+    "M...X...."],
+    lamps: [{ x: 0, z: -4, h: 3.4, a: 0, reach: 0.01, cone: 1.05, hang: true }, { x: 0, z: -2, h: 1.0, a: -Math.PI / 2, reach: 3, cone: 0.3 }], buttons: [[6, 11, [0]]],
+    holes: [[0, 10, 6, 6], [8, 8, 8, 4]], ropes: [[0, 5, 4, 4]], early: [["cheese", 0]] },
+  /* 4-5 Dvigubas kambarys (nauja: du kambariai, pro duris galima eiti pirmyn ir atgal; lempų numeriai nuo 100 – kito kambario lempos).
+     Pirmas: duris šviečia kabanti lempa a0 (jungiklis ją išjungia, bet kartu įjungia antrojo kambario lempą b0); a0 virvės kuoliuką šviečia lempa a1, jos kabelis – antrame kambaryje.
+     Antras: vartų jutiklį uždengtų nukritęs maišas, bet jo virvės kuoliuką šviečia b0. Sprendimas: jungiklis → į antrą → kabelis → atgal → a0 virvė (nuleista ji durų nebešviečia) →
+     jungiklis (b0 užgęsta) → į antrą → maišo virvė → durys. */
+  { map: [
+    "...X.X...",
+    "...X.X...",
+    "........T",
+    ".........",
+    "O........",
+    ".........",
+    ".........",
+    ".........",
+    ".........",
+    "........#",
+    ".........",
+    ".........",
+    "#........",
+    "#O.......",
+    "....M...."],
+    lamps: [{ x: 0, z: -0.6, h: 3.4, a: -Math.PI / 2, reach: 3.4, cone: 0.47, hang: true }, { x: 3, z: 3, h: 2.2, a: 0, reach: 0.01, cone: 0.6, hang: true }],
+    switches: [[1, 10, [0, 100]]], drops: [[7, 10, 0, 1.2]],
+    up: { map: [
+      "...X.X...",
+      "...X.X...",
+      "........T",
+      "..O......",
+      ".........",
+      "......##.",
+      ".......#.",
+      ".........",
+      ".........",
+      ".........",
+      ".........",
+      ".........",
+      ".........",
+      ".........",
+      "........."],
+      lamps: [{ x: -2, z: 4, h: 2.2, a: 0, reach: 0.01, cone: 0.6, hang: true, off: true }, { x: -4, z: 7, h: 1.6, a: -Math.PI / 2, reach: 6, cone: 0.22 }],
+      cables: [[7, 9, 101]], ropes: [[2, 11, 0, 10]], gates: [[0, 6, [[4, 1]]]] } },
 ];

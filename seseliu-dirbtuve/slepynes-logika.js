@@ -7,35 +7,50 @@
    Durys visada viršuje per vidurį. Kiti dalykai aprašomi atskirai: lamps (lempos; blink: [dega s, nedega s] – žybsi; off – iš pradžių išjungta),
    switches ([c, r, [lempų nr.]] – jungiklis perjungia lempas), buttons ([c, r, [lempų nr.]] – grindų mygtukas: lempos nedega, kol ant jo stovi dėžė ar pelytė),
    timers ([c, r, [lempų nr.], sekundės] – jungiklis su laikmačiu: lempos užgęsta tik nurodytam laikui), ropes ([kuoliuko c, r, maišo c, r]),
-   cables ([c, r, lempos nr.]), cat ({ p: kelio taškai, v: greitis, wait: kiek stovi apsisukdamas, range ir fov: kaip toli ir kokiu kampu mato }). */
+   cables ([c, r, lempos nr.]), cat ({ p: kelio taškai, v: greitis, wait: kiek stovi apsisukdamas, range ir fov: kaip toli ir kokiu kampu mato }).
+   4 aukšto daiktai: gates ([jutiklio c, r, [[vartų c, r], ...]] – vartai uždaryti, kol šviesos jutiklis apšviestas; kai jutiklis šešėlyje – atviri;
+   pelytės nuspaustas mygtukas vartams įtakos neturi), drops ([kuoliuko c, r, lempos nr., naujas aukštis] – lempa ant virvės: nugraužus virvę ji nusileidžia,
+   šviečia ta pačia kryptimi, todėl šviesos dėmė pasislenka arčiau lempos, o šešėliai pailgėja), holes ([c1, r1, c2, r2] – urvelis: įlindus viename gale išlendama kitame;
+   pralenda tik pelytė). Lempos laukai: ride: dėžės nr. – prožektorius ant vežimėlio (važiuoja kartu su stumiama dėže), hang: true – kabo, be stovo.
+   Dvigubas kambarys: kambario aprašas turi lauką up (antras kambarys už durų); lempų numeriai nuo 100 jungikliuose ir kabeliuose reiškia kito kambario lempas. */
 (function(root){
 "use strict";
 const RW = 4.5, RL = 7.5, COLS = 9, ROWS = 15, MR = 0.32, SPEED = 3.4, EYE = 0.3;
 const T_SEE = 0.75, T_HIDE = 0.5, T_GNAW = 1.0, T_CAT = 0.45, CAT_EYE = 1.0;          /* per kiek laiko lempa pastebi, per kiek juosta ištuštėja, kiek trunka graužimas */
-const REACH = 1.12, SIDE = 0.46, NEAR = 0.85, CAT_R = 0.45, CAT_TOUCH = CAT_R + MR + 0.08;
+const REACH = 1.12, SIDE = 0.46, NEAR = 0.85, CAT_R = 0.45, CAT_TOUCH = CAT_R + MR + 0.08, HOLE_R = 0.6, FAR = 100;
 const cx = c => c - 4, cz = r => r - 7;
 const SHAPE = { "#": ["b", 0.92, 0.92, 1.7], X: ["b", 1, 1, 2.6], "=": ["b", 1, 1, 0.6], O: ["c", 0.42, 1.8], B: ["b", 0.9, 0.9, 1.5], S: ["b", 1, 1, 1.7], W: ["c", 0.44, 1.3], sack: ["c", 0.45, 1.4], cat: ["c", CAT_R, 1.3] };
 /* kliūtis: ["b", x, z, plotis, gylis, aukštis, rūšis, nr.] arba ["c", x, z, spindulys, aukštis, rūšis, nr.] */
 function ob(kind, x, z, id){ const s = SHAPE[kind]; return s[0] === "b" ? ["b", x, z, s[1], s[2], s[3], kind, id] : ["c", x, z, s[1], s[2], kind, id]; }
 function parse(lv){
-  const P = { fixed: [], boxes: [], wheels: [], cheese: [], tubes: [], grates: [], start: [0, 6.5], ropes: lv.ropes || [], cables: lv.cables || [], switches: lv.switches || [], buttons: lv.buttons || [], timers: lv.timers || [], lamps: lv.lamps || [], cat: lv.cat || null };
+  const P = { fixed: [], boxes: [], wheels: [], cheese: [], tubes: [], grates: [], start: [0, 6.5], ropes: lv.ropes || [], cables: lv.cables || [], switches: lv.switches || [], buttons: lv.buttons || [], timers: lv.timers || [], lamps: lv.lamps || [], cat: lv.cat || null, gates: lv.gates || [], drops: lv.drops || [], holes: lv.holes || [] };
+  P.dyn = P.drops.length > 0 || P.lamps.some(l => l.ride !== undefined);
   lv.map.forEach((row, r) => { for(let c = 0; c < COLS; c++){ const ch = row[c];
     if(ch === "#" || ch === "X" || ch === "=" || ch === "O") P.fixed.push(ob(ch, cx(c), cz(r))); else if(ch === "B") P.boxes.push([c, r]); else if(ch === "W") P.wheels.push([c, r]); else if(ch === "S") P.cheese.push([c, r]);
     else if(ch === "T") P.tubes.push([cx(c), cz(r)]); else if(ch === "M") P.start = [cx(c), cz(r)]; else if(ch === "g") P.grates.push([c, r]); } });
   return P;
 }
 /* kambario būsena: kur stumiamos dėžės, kuris sūris dar sveikas, kurios virvės nugraužtos, kurios lempos įjungtos (on) ir kurių kabelis nugraužtas (dead) */
-const world0 = P => ({ boxes: P.boxes.map(b => b.slice()), wheels: P.wheels.map(b => b.slice()), cheese: P.cheese.map(() => true), ropes: P.ropes.map(() => false), on: P.lamps.map(L => !L.off), dead: P.lamps.map(() => false), tmr: P.timers.map(() => -1) });
+const world0 = P => ({ boxes: P.boxes.map(b => b.slice()), wheels: P.wheels.map(b => b.slice()), cheese: P.cheese.map(() => true), ropes: P.ropes.map(() => false), on: P.lamps.map(L => !L.off), dead: P.lamps.map(() => false), tmr: P.timers.map(() => -1), low: P.drops.map(() => false), cut: P.cables.map(() => false) });
+/* lempos tokios, kokios jos yra šioje kambario būsenoje: prožektorius ant vežimėlio stovi ten, kur jo dėžė; nuleista lempa – žemiau, o jos kryptis ta pati (taikinys arčiau) */
+function lampsOf(P, w){ if(!P.dyn) return P.lamps; return P.lamps.map((l, i) => { let q = l; if(l.ride !== undefined){ const b = w.boxes[l.ride]; q = Object.assign({}, l, { x: cx(b[0]), z: cz(b[1]) }); }
+  P.drops.forEach((d, k) => { if(d[2] === i && (w.low || [])[k]) q = Object.assign({}, q, { h: d[3], reach: q.reach * d[3] / q.h }); }); return q; }); }
 /* ar mygtukas nuspaustas: ant jo stovi dėžė arba pelytė (x, z) */
 const pressed = (P, w, i, x, z) => { const b = P.buttons[i]; return w.boxes.some(q => q[0] === b[0] && q[1] === b[1]) || (w.wheels || []).some(q => q[0] === b[0] && q[1] === b[1]) || (x !== undefined && Math.abs(x - cx(b[0])) < 0.5 && Math.abs(z - cz(b[1])) < 0.5); };
 /* kurios lempos iš tikrųjų šviečia, kai pelytė stovi taške (x, z) laiku t (t === null – žybsinti lempa laikoma degančia) */
 function onAt(P, w, x, z, t){ const on = P.lamps.map((L, i) => w.on[i] && !w.dead[i] && !(L.blink && t !== null && t !== undefined && (t + (L.blink[2] || 0)) % (L.blink[0] + L.blink[1]) >= L.blink[0]));
   P.buttons.forEach((b, i) => { if(pressed(P, w, i, x, z)) for(const k of b[2]) on[k] = false; });
   if(t !== null && t !== undefined) P.timers.forEach((b, i) => { if(t < w.tmr[i]) for(const k of b[2]) on[k] = false; }); return on; }
-function obstacles(P, w){
+/* noShadow – tikrintuvui: jutikliai vertinami taip, lyg šešėlių nebūtų */
+function obstacles(P, w, noShadow){
   const o = P.fixed.slice(); w.boxes.forEach((b, i) => o.push(ob("B", cx(b[0]), cz(b[1]), i))); (w.wheels || []).forEach((b, i) => o.push(ob("W", cx(b[0]), cz(b[1]), i))); P.cheese.forEach((s, i) => { if(w.cheese[i]) o.push(ob("S", cx(s[0]), cz(s[1]), i)); });
-  P.ropes.forEach((q, i) => { if(w.ropes[i]) o.push(ob("sack", cx(q[2]), cz(q[3]), i)); }); return o;
+  P.ropes.forEach((q, i) => { if(w.ropes[i]) o.push(ob("sack", cx(q[2]), cz(q[3]), i)); });
+  /* vartai: kol jutiklis apšviestas – uždaryti (virbai praleidžia šviesą, bet ne pelytę ir ne dėžes) */
+  if(P.gates.length){ const shut = gatesShut(P, w, noShadow ? [] : o.slice()); P.gates.forEach((g, i) => { if(shut[i]) for(const q of g[2]) o.push(["b", cx(q[0]), cz(q[1]), 1, 1, 0.01, "G", i]); }); }
+  return o;
 }
+/* kurių vartų jutikliai apšviesti (vartai uždaryti); base – kliūtys be vartų */
+function gatesShut(P, w, base){ const lamps = lampsOf(P, w), on = onAt(P, w, undefined, undefined, null); return P.gates.map(g => lit(base, lamps, on, cx(g[0]), cz(g[1]), 0)); }
 const lampAngle = (L, t) => L.a + (L.rot || 0) * t + (L.sw ? L.sw[0] * Math.sin(L.sw[1] * t) : 0), lampH = (L, t) => L.h + (L.hv ? L.hv[0] * Math.sin(L.hv[1] * t) : 0);
 /* katinas laiku t: eina keliu pirmyn, gale sustoja ir apsisuka (tuo metu nežiūri), grįžta atgal. Grąžina [x, z, kryptis x, kryptis z, ar žiūri] */
 function catPos(cat, t){
@@ -73,15 +88,16 @@ function lit(obs, lamps, on, x, z, t){ for(let i = 0; i < lamps.length; i++) if(
 function solid(obs, lamps, x, z, r){
   if(Math.abs(x) > RW - r || Math.abs(z) > RL - r) return true;
   for(const o of obs){ if(o[0] === "b"){ const qx = Math.max(o[1] - o[3] / 2, Math.min(x, o[1] + o[3] / 2)), qz = Math.max(o[2] - o[4] / 2, Math.min(z, o[2] + o[4] / 2)); if(Math.hypot(x - qx, z - qz) < r) return true; } else if(Math.hypot(x - o[1], z - o[2]) < o[3] + r) return true; }
-  for(const L of lamps) if(Math.hypot(x - L.x, z - L.z) < 0.3 + r) return true; return false;
+  for(const L of lamps) if(!L.hang && L.ride === undefined && Math.hypot(x - L.x, z - L.z) < 0.3 + r) return true; return false;
 }
 const atDoor = (x, z) => z < -RL + 0.75 && Math.abs(x) < 1.15;
 /* ar į langelį galima įstumti dėžę */
 function cellFree(P, w, c, r){
   if(c < 0 || r < 0 || c >= COLS || r >= ROWS || (r === 0 && c >= 3 && c <= 5)) return false; const x = cx(c), z = cz(r);
   for(const o of obstacles(P, w)) if(Math.abs(o[1] - x) < 0.5 && Math.abs(o[2] - z) < 0.5) return false;
-  for(const L of P.lamps) if(Math.abs(L.x - x) < 0.5 && Math.abs(L.z - z) < 0.5) return false;
-  for(const q of P.ropes) if((q[0] === c && q[1] === r) || (q[2] === c && q[3] === r)) return false; for(const k of P.cables.concat(P.switches, P.timers, P.grates)) if(k[0] === c && k[1] === r) return false; return true;
+  for(const L of lampsOf(P, w)) if(L.ride === undefined && Math.abs(L.x - x) < 0.5 && Math.abs(L.z - z) < 0.5) return false;
+  for(const q of P.ropes) if((q[0] === c && q[1] === r) || (q[2] === c && q[3] === r)) return false; for(const k of P.cables.concat(P.switches, P.timers, P.grates, P.drops, P.gates)) if(k[0] === c && k[1] === r) return false;
+  for(const g of P.gates) for(const q of g[2]) if(q[0] === c && q[1] === r) return false; for(const h of P.holes) if((h[0] === c && h[1] === r) || (h[2] === c && h[3] === r)) return false; return true;
 }
 /* ar pelytė stovi prie pat daikto šono: grąžina kryptį ir atstumą */
 function facing(x, z, ox, oz){ const dx = ox - x, dz = oz - z;
@@ -94,17 +110,26 @@ function action(P, w, x, z){
   (w.wheels || []).forEach((b, i) => { const f = facing(x, z, cx(b[0]), cz(b[1])); if(f) take({ type: "roll", i, dc: f[0], dr: f[1], ok: cellFree(P, w, b[0] + f[0], b[1] + f[1]) }, f[2]); });
   P.cheese.forEach((s, i) => { if(!w.cheese[i]) return; const f = facing(x, z, cx(s[0]), cz(s[1])); if(f) take({ type: "cheese", i, ok: true }, f[2]); });
   P.ropes.forEach((q, i) => { if(w.ropes[i]) return; const d = Math.hypot(cx(q[0]) - x, cz(q[1]) - z); if(d <= NEAR) take({ type: "rope", i, ok: true }, d); });
-  P.cables.forEach((k, i) => { if(w.dead[k[2]]) return; const d = Math.hypot(cx(k[0]) - x, cz(k[1]) - z); if(d <= NEAR) take({ type: "cable", i, ok: true }, d); });
+  P.cables.forEach((k, i) => { if(w.dead[k[2]] || (w.cut || [])[i]) return; const d = Math.hypot(cx(k[0]) - x, cz(k[1]) - z); if(d <= NEAR) take({ type: "cable", i, ok: true }, d); });
   P.switches.forEach((k, i) => { const d = Math.hypot(cx(k[0]) - x, cz(k[1]) - z); if(d <= NEAR) take({ type: "switch", i, ok: true }, d); });
   P.timers.forEach((k, i) => { const d = Math.hypot(cx(k[0]) - x, cz(k[1]) - z); if(d <= NEAR) take({ type: "timer", i, ok: true }, d); });
+  P.drops.forEach((k, i) => { if((w.low || [])[i]) return; const d = Math.hypot(cx(k[0]) - x, cz(k[1]) - z); if(d <= NEAR) take({ type: "drop", i, ok: true }, d); });
+  P.holes.forEach((h, i) => { for(const e of [0, 1]){ const d = Math.hypot(cx(h[e * 2]) - x, cz(h[e * 2 + 1]) - z); if(d <= HOLE_R) take({ type: "hole", i, end: e, ok: true }, d); } });
   return best;
 }
 function apply(P, w, a, t){
-  const n = { boxes: w.boxes.map(b => b.slice()), wheels: (w.wheels || []).map(b => b.slice()), cheese: w.cheese.slice(), ropes: w.ropes.slice(), on: w.on.slice(), dead: w.dead.slice(), tmr: w.tmr.slice() };
-  if(a.type === "push"){ n.boxes[a.i][0] += a.dc; n.boxes[a.i][1] += a.dr; } else if(a.type === "roll"){ const q = n.wheels[a.i]; while(cellFree(P, n, q[0] + a.dc, q[1] + a.dr)){ q[0] += a.dc; q[1] += a.dr; } } else if(a.type === "cheese") n.cheese[a.i] = false; else if(a.type === "rope") n.ropes[a.i] = true; else if(a.type === "cable") n.dead[P.cables[a.i][2]] = true;
-  else if(a.type === "switch") for(const k of P.switches[a.i][2]) n.on[k] = !n.on[k]; else if(a.type === "timer") n.tmr[a.i] = (t || 0) + P.timers[a.i][3];
+  const n = { boxes: w.boxes.map(b => b.slice()), wheels: (w.wheels || []).map(b => b.slice()), cheese: w.cheese.slice(), ropes: w.ropes.slice(), on: w.on.slice(), dead: w.dead.slice(), tmr: w.tmr.slice(), low: (w.low || []).slice(), cut: (w.cut || []).slice() };
+  if(a.type === "push"){ n.boxes[a.i][0] += a.dc; n.boxes[a.i][1] += a.dr; } else if(a.type === "roll"){ const q = n.wheels[a.i]; while(cellFree(P, n, q[0] + a.dc, q[1] + a.dr)){ q[0] += a.dc; q[1] += a.dr; } } else if(a.type === "cheese") n.cheese[a.i] = false; else if(a.type === "rope") n.ropes[a.i] = true; else if(a.type === "cable"){ n.cut[a.i] = true; if(P.cables[a.i][2] < FAR) n.dead[P.cables[a.i][2]] = true; }
+  else if(a.type === "switch"){ for(const k of P.switches[a.i][2]) if(k < FAR) n.on[k] = !n.on[k]; } else if(a.type === "timer") n.tmr[a.i] = (t || 0) + P.timers[a.i][3]; else if(a.type === "drop") n.low[a.i] = true;
   return n;
 }
-const API = { RW, RL, COLS, ROWS, MR, SPEED, EYE, T_SEE, T_HIDE, T_GNAW, T_CAT, CAT_EYE, NEAR, CAT_R, CAT_TOUCH, SHAPE, cx, cz, parse, world0, obstacles, lampAngle, lampH, catPos, catSees, withCat, blocked, pressed, onAt, lit, solid, atDoor, cellFree, action, apply };
+/* urvelio veiksmas: kur pelytė išlenda */
+const holeExit = (P, a) => { const h = P.holes[a.i], e = 1 - a.end; return [cx(h[e * 2]), cz(h[e * 2 + 1])]; };
+/* dvigubas kambarys: veiksmo poveikis kito kambario lempoms (lempų numeriai nuo FAR) ir jo pritaikymas kito kambario būsenai */
+const farOf = (P, a) => a.type === "switch" ? P.switches[a.i][2].filter(k => k >= FAR).map(k => ["toggle", k - FAR]) : a.type === "cable" && P.cables[a.i][2] >= FAR ? [["dead", P.cables[a.i][2] - FAR]] : [];
+function applyFar(w, list){ if(!list.length) return w; const n = Object.assign({}, w, { on: w.on.slice(), dead: w.dead.slice() }); for(const [op, k] of list){ if(op === "toggle") n.on[k] = !n.on[k]; else n.dead[k] = true; } return n; }
+/* dvigubo kambario perėjimai: pro pirmo kambario duris patenkama į antrą (ENTRY), iš antrojo pro tą pačią angą grįžtama (BACK) */
+const atBack = (x, z) => z > RL - 0.75 && Math.abs(x) < 1.15, ENTRY = [0, RL - 1], BACK = [0, -RL + 1];
+const API = { RW, RL, COLS, ROWS, MR, SPEED, EYE, T_SEE, T_HIDE, T_GNAW, T_CAT, CAT_EYE, NEAR, CAT_R, CAT_TOUCH, SHAPE, cx, cz, parse, world0, obstacles, lampAngle, lampH, catPos, catSees, withCat, blocked, pressed, onAt, lit, solid, atDoor, cellFree, action, apply, lampsOf, gatesShut, holeExit, farOf, applyFar, atBack, ENTRY, BACK, FAR, HOLE_R };
 if(typeof module !== "undefined" && module.exports) module.exports = API; else root.MK_SL = API;
 })(typeof window !== "undefined" ? window : this);
