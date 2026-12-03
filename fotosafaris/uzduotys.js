@@ -5,7 +5,7 @@
 (function(){
 const R = window.FS_RUSYS, T = window.MK_T, BY = {}; R.forEach(r => { BY[r.id] = r; });
 const MARS = [
-  { id: "miskas", rusys: "stirna briedis elnias sernas vovere kiskis lusis vilkas stumbras kiaune lape pele genys zyle kekstas geguze kurtinys strazdas liepsnele angis driezas skruzdele elniavabalis voras sraige rupuze ezys", akc: { misle: 1.2, grandine: 1.2 } },
+  { id: "miskas", rusys: "stirna briedis elnias sernas vovere kiskis lusis vilkas stumbras kiaune lape pele genys zyle kekstas geguze kurtinys strazdas liepsnele angis driezas skruzdele voras sraige rupuze ezys", akc: { misle: 1.2, grandine: 1.2 } },
   { id: "pieva", rusys: "kiskis lape stirna kurmis pele sermuonelis ezys gandras vieversys pempe varnenas kregzde kukutis gerve bite kamane drugys boruze ziogas sliekas sraige driezas zaltys varle voras", akc: { vaidmuo: 2.4, kojos: 1.6, grupe: 1.3, stub: 1.5, negrupe: 1.4 } },
   { id: "ezeras", rusys: "bebras udra briedis antis gulbe garnys gerve erelis tulzys gandras varle tritonas zaltys rupuze lydeka eserys raude vezys laumzirgis angis sermuonelis", akc: { prisit: 1.6, vand: 1.6, daug: 1.5, danga: 1.4, grandine: 1.3 } },
   { id: "sodyba", rusys: "karve arklys avis ozka kiaule suo kate vista zasis gandras kregzde varnenas zvirblis sarka varna ezys pele bite sliekas kurmis sraige drugys boruze voras rupuze zyle kamane", akc: { naminis: 5, jauniklis: 3, vardas: 0.6 } },
@@ -17,7 +17,7 @@ MARS.forEach(m => { m.rusys = m.rusys.split(" "); });
 const GRAND = [
   ["javų grūdai", "pele", "lape"], ["sėklos", "pele", "peleda"], ["sėklos", "pele", "angis"], ["grūdai", "pele", "sermuonelis"], ["grūdai", "pele", "kate"], ["sėklos", "pele", "kiaune"], ["sėklos", "pele", "barsukas"],
   ["žolė", "kiskis", "lape"], ["žolė", "kiskis", "lusis"], ["žolė", "kiskis", "vilkas"], ["žolė", "stirna", "vilkas"], ["žolė", "stirna", "lusis"], ["medžių ūgliai", "briedis", "vilkas"], ["ūgliai ir žolė", "elnias", "vilkas"],
-  ["medžių žievė", "bebras", "vilkas"], ["žolė", "avis", "vilkas"], ["kankorėžių sėklos", "vovere", "kiaune"],
+  ["medžių žievė", "bebras", "vilkas"], ["žolė", "avis", "vilkas"],
   ["nukritę lapai", "sliekas", "kurmis"], ["nukritę lapai", "sliekas", "strazdas"], ["nukritę lapai", "sliekas", "ezys"], ["nukritę lapai", "sliekas", "varnenas"], ["nukritę lapai", "sliekas", "pempe"], ["nukritę lapai", "sliekas", "vista", "lape"],
   ["nukritę lapai", "sliekas", "varle", "gandras"], ["nukritę lapai", "sliekas", "varle", "zaltys"], ["nukritę lapai", "sliekas", "varle", "garnys"], ["nukritę lapai", "sliekas", "varle", "peleda"], ["nukritę lapai", "sliekas", "varle", "udra"],
   ["augalų lapai", "sraige", "ezys"], ["augalų lapai", "sraige", "strazdas"], ["augalų lapai", "sraige", "barsukas"],
@@ -32,6 +32,8 @@ const NEAISKU = { plev: ["tritonas", "rupuze"], brai: ["pempe"], sparn: ["skruzd
 const STUB = { zin: 1, pau: 1, rop: 1, var: 1, zuv: 1 };
 const GUDR = { pau: ["siksnosparnis", "drugys", "laumzirgis", "bite", "kamane"], vab: ["voras", "sliekas", "sraige", "vezys"], zuv: ["tritonas", "vezys", "udra", "bebras", "varle"], rop: ["tritonas", "varle", "rupuze", "sliekas"], var: ["driezas", "zaltys", "angis", "sraige"], zin: ["vista", "zasis", "rupuze", "driezas", "peleda", "varle"] };
 const turi = (a, x) => !!a && a.indexOf(x) >= 0;
+/* Jauniklio pavadinimas gali tikti ir giminingai rūšiai – tokių nerodome kaip klaidingų. */
+const JAUN_NE = { varle: ["rupuze", "tritonas"], karve: ["stumbras", "briedis", "elnias"], kiaule: ["sernas"], sernas: ["kiaule"], vista: ["kurtinys"], ozka: ["stirna"] };
 const pozymis = (lauk, v) => s => turi(s[lauk], v) ? true : (turi(NEAISKU[v], s.id) ? null : false);
 
 /* tipas → { vals(pool) → reikšmės, ok(v) → s => true/false/null, w – dažnis, sl – slėpti pavadinimą ieškiklyje, k – kiek teisingų } */
@@ -55,7 +57,7 @@ const TIP = {
   kasEda: { w: 1.0, vals: () => Object.keys(T.din), ok: v => s => s.id === v ? null : (turi(s.gro, v) ? true : (s.mt && s.mit === "aug" ? false : null)) },
   prisit: { w: 1.3, vals: () => Object.keys(T.k.prisit), ok: v => pozymis("pri", v) },
   vaidmuo: { w: 0.6, vals: () => Object.keys(T.k.vaidmuo), ok: v => pozymis("vaid", v) },
-  jauniklis: { w: 0.5, sl: 1, vals: p => p.filter(id => BY[id].jaun), ok: v => s => s.id === v },
+  jauniklis: { w: 0.5, sl: 1, vals: p => p.filter(id => BY[id].jaun), ok: v => s => s.id === v ? true : (turi(JAUN_NE[v], s.id) ? null : false) },
   rk: { w: 0.4, vals: () => ["rk"], ok: () => s => s.rk ? true : (turi(NERK, s.id) ? false : null) },
   grandine: { w: 1.3 }
 };
