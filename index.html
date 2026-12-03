@@ -378,8 +378,7 @@ body[data-tier="A"] .other{border-radius:18px}body[data-tier="B"] .other{border-
 
   window.addEventListener("hashchange", route);
   doodles();
-  // A returning pupil goes straight to the class they picked last time.
-  if(!location.hash){ const s = saved(); if(s){ history.replaceState(null, "", "#klase-" + s); } }
+  // Svetainė visada atsidaro pradiniame puslapyje (taip pat ir iš pradžios ekrano); paskutinė pasirinkta klasė tik pažymima žvaigždute.
   route();
 })();
 </script>
