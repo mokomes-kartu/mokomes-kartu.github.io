@@ -63,7 +63,7 @@ const TEMA = {
   naktis: { dangus: "radial-gradient(circle at 78% 12%,#fff8d8 0 26px,rgba(255,248,216,.25) 27px 46px,transparent 47px),linear-gradient(#0d1738,#22346c 58%,#33497c)", rukas: 0x22346c, zeme: ["#45765a", "#3c6a50", "#4f8364"], takas: "#7f8696", hemi: [0xb4c4ff, 0x2c4a3a, 1.2], saule: [0xcdd8ff, 1.55, -6, 12, 5], lap: 0.5, tank: 1, geles: 0.15, naktis: 1, bg: "linear-gradient(135deg,#33497c,#0d1738)", em: "peleda", tamsi: 1 }
 };
 const bx = z => 1.0 * Math.sin(z * 0.19) + 0.45 * Math.sin(z * 0.071 + 1.3), ZC = k => -(20 + k * 26), GALAS = ZC(N) + 8;
-const VIETOS = [[2.6, -1, 2.7], [1.0, 1, 2.75], [-1.6, -1, 2.9], [-3.4, 1, 2.95], [-5.4, -1, 3.1]];
+const VIETOS = [[2.6, -1, 2.45], [1.0, 1, 2.5], [-1.6, -1, 2.6], [-3.4, 1, 2.65], [-5.4, -1, 2.8]];
 let rs = 1; const rnd = () => { rs = (rs * 1664525 + 1013904223) % 4294967296; return rs / 4294967296; }, rr = (a, b) => a + rnd() * (b - a), pick = a => a[Math.floor(rnd() * a.length)];
 function Rink(geo, o){ this.geo = geo; this.it = []; this.o = o || {}; }
 Rink.prototype.d = function(x, y, z, sx, sy, sz, c, ry, rx, rz){ this.it.push([x, y, z, sx, sy, sz, c, ry || 0, rx || 0, rz || 0]); };
