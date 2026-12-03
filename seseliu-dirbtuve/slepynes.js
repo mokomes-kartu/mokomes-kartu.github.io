@@ -14,8 +14,9 @@ function saveRoom(id, stars){ const C = Object.assign({ seen: [] }, MK.get(CKEY,
   const done = ROOMS.filter(r => C.rooms[r.id]).length, all3 = ROOMS.every(r => C.rooms[r.id] === 3), s = all3 ? 3 : done >= ROOMS.length ? 2 : done >= 5 ? 1 : 0; if(s) MK.best(GAME, "slepynes", s); }
 const open = (R, P) => R.ri === 0 || !!P[ROOMS[ROOMS.indexOf(R) - 1].id];
 
-const DZ = RL * 2 + 0.4, LTOP = 5.6;   /* dvigubo kambario antrosios dalies poslinkis; aukštis, kuriame kabo lempų ir maišų virvės */
-let st = null, hs, hcam, ds, dcam, dmouse, dance = null, heroKey = "", room, rooms = [], shell2, camZ = 0, mouse, bang, glow, ring, ringG, tx, ready = false, picking = false, keys = new Set(), joy = null, joyEl = null;
+const DZ = RL * 2 + 0.4, LTOP = 5.6;   /* kelių kambarių iš eilės poslinkis (kiekvienas kitas – toliau į šiaurę); aukštis, kuriame kabo lempų ir maišų virvės */
+const FARC = [0xe5484d, 0x3b82f6, 0xf7c948, 0x4dff8a];   /* virvių į kitą kambarį spalvos: kuoliukas ir jo maišas – tos pačios spalvos */
+let st = null, hs, hcam, ds, dcam, dmouse, dance = null, heroKey = "", room, rooms = [], shells = [], camZ = 0, mouse, bang, glow, ring, ringG, tx, ready = false, picking = false, keys = new Set(), joy = null, joyEl = null;
 function init(){
   if(ready) return; ready = true;
   hs = new THREE.Scene(); hs.background = new THREE.Color("#141829"); hs.add(new THREE.HemisphereLight(0x9fb4ff, 0x20243a, 0.62));
@@ -28,8 +29,8 @@ function init(){
   /* durys ir kilimėlis prie jų */
   const door = new THREE.Group(); SD.mesh(new THREE.BoxGeometry(2.3, 2.4, 0.3), SD.std("#6b4423"), 0, 1.2, 0, door); SD.mesh(new THREE.BoxGeometry(1.7, 2.0, 0.34), new THREE.MeshBasicMaterial({ color: 0x9dffb8 }), 0, 1.0, 0, door); door.position.set(0, 0, -RL - 0.15); hs.add(door);
   const mat = SD.mesh(new THREE.PlaneGeometry(2.4, 1.0), new THREE.MeshBasicMaterial({ color: 0x2fbf71, transparent: true, opacity: 0.55 }), 0, 0.012, -RL + 0.55); mat.rotation.x = -Math.PI / 2; hs.add(mat);
-  /* dvigubam kambariui – antras toks pat kambarys už durų (be pietinės sienelės: ten – pirmojo kambario durys) */
-  shell2 = new THREE.Group(); for(const m of [floor, wl[0], wl[2], wl[3], door, mat]) shell2.add(m.clone()); shell2.position.z = -DZ; shell2.visible = false; hs.add(shell2);
+  /* keliems kambariams iš eilės – dar du tokie patys kambariai už durų (be pietinės sienelės: ten – ankstesnio kambario durys) */
+  for(const k of [1, 2]){ const sh = new THREE.Group(); for(const m of [floor, wl[0], wl[2], wl[3], door, mat]) sh.add(m.clone()); sh.position.z = -k * DZ; sh.visible = false; hs.add(sh); shells.push(sh); }
   /* daiktų paviršiai */
   tx = {
     crate: mk(128, 128, g => { g.fillStyle = "#b9824f"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#7a5230"; g.lineWidth = 10; g.strokeRect(5, 5, 118, 118); g.lineWidth = 4; for(const x of [44, 84]){ g.beginPath(); g.moveTo(x, 8); g.lineTo(x, 120); g.stroke(); } }),
@@ -146,10 +147,10 @@ function drawGaze(c){ const cat = st.P.cat, R = cat.range || 6, F = cat.fov || 0
   for(let i = 0; i <= GAZE_N; i++){ const a = a0 - F + 2 * F * i / GAZE_N, dx = Math.cos(a), dz = Math.sin(a); let d = 0.5; while(d < R && !L.blocked(st.obs, c[0], L.CAT_EYE, c[1], c[0] + dx * (d + 0.25), c[1] + dz * (d + 0.25)) && Math.abs(c[0] + dx * (d + 0.25)) < RW && Math.abs(c[1] + dz * (d + 0.25)) < RL) d += 0.25; pos.setXYZ(i + 1, c[0] + dx * d, 0.035, c[1] + dz * d); }
   pos.needsUpdate = true; }
 /* maišas: išsipūtęs apačioje, surištas virvute, viršuje – raukšlėtas galas; dydis toks pat kaip taisyklėse (spindulys ir aukštis iš SHAPE.sack) */
-function sackMesh(par){
+function sackMesh(par, tie){
   const R0 = L.SHAPE.sack[1], H0 = L.SHAPE.sack[2], pts = [[0, 0], [0.62, 0.015], [0.9, 0.1], [1, 0.27], [0.98, 0.46], [0.86, 0.64], [0.62, 0.77], [0.36, 0.84], [0.28, 0.865], [0.33, 0.895], [0.42, 0.95], [0.45, 1], [0.28, 0.985], [0, 0.97]].map(q => new THREE.Vector2(q[0] * R0, q[1] * H0));
   const g = new THREE.Group(), body = SD.mesh(new THREE.LatheGeometry(pts, 22), SD.std("#ffffff", { map: tx.sack, emissive: 0x8a8a8a, emissiveMap: tx.sack, side: THREE.DoubleSide }), 0, 0, 0, g); body.rotation.y = Math.PI; body.receiveShadow = true;
-  const tm = SD.std("#8a3f24", { emissive: 0x3a160a }), tie = SD.mesh(new THREE.TorusGeometry(0.29 * R0 + 0.03, 0.05, 8, 18), tm, 0, 0.865 * H0, 0, g); tie.rotation.x = Math.PI / 2;
+  const tm = tie === undefined ? SD.std("#8a3f24", { emissive: 0x3a160a }) : new THREE.MeshBasicMaterial({ color: tie }), tr = SD.mesh(new THREE.TorusGeometry(0.29 * R0 + 0.03, tie === undefined ? 0.05 : 0.075, 8, 18), tm, 0, 0.865 * H0, 0, g); tr.rotation.x = Math.PI / 2;
   for(const k of [-1, 1]){ const e = SD.mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), tm, k * 0.07, 0.865 * H0 - 0.13, 0.29 * R0 + 0.07, g); e.rotation.z = k * 0.35; } par.add(g); g.userData.body = body; return g;
 }
 function solidMesh(o, par){
@@ -158,15 +159,20 @@ function solidMesh(o, par){
   const k = o[6], m = k === "#" ? SD.std("#ffffff", { map: tx.crate }) : k === "B" ? SD.std("#ffffff", { map: tx.push, emissive: 0x16305c }) : k === "S" ? SD.std("#ffffff", { map: tx.cheese, emissive: 0x4a3a08 }) : k === "X" ? SD.std("#ffffff", { map: tx.wall }) : SD.std("#8b5a2b");
   return sh(SD.mesh(new THREE.BoxGeometry(o[3], o[5], o[4]), m, o[1], o[5] / 2, o[2], par));
 }
+/* vielos tvorelė: stulpelis ir vielos iki gretimų tvorelės langelių (šešėlio nemeta – šviesa eina kiaurai) */
+function fenceMesh(o, set, par){ const g = new THREE.Group(), m = SD.std("#c3ccde", { metalness: 0.4, roughness: 0.4, emissive: 0x3a4152 }); SD.mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.85, 8), m, 0, 0.425, 0, g);
+  for(const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if(set.has((o[1] + dx) + "," + (o[2] + dz))) for(const y of [0.22, 0.5, 0.8]){ const wr = SD.mesh(new THREE.CylinderGeometry(y > 0.7 ? 0.03 : 0.018, y > 0.7 ? 0.03 : 0.018, 0.5, 5), m, dx * 0.25, y, dz * 0.25, g); if(dx) wr.rotation.z = Math.PI / 2; else wr.rotation.x = Math.PI / 2; }
+  g.position.set(o[1], 0, o[2]); par.add(g); return g; }
 function clearRooms(){ for(const g of rooms){ hs.remove(g); g.traverse(o => { if(o.isMesh || o.isLine){ o.geometry.dispose(); [].concat(o.material).forEach(m => m.dispose()); } if(o.isLight && o.shadow && o.shadow.map) o.shadow.map.dispose(); }); } rooms = []; room = null; }
-/* stato vieną kambarį (dvigubo kambario dalį) pagal st.P ir st.w; st.bk – dalies numeris, st.other – kitos dalies aprašas (laidams į kitą kambarį) */
+/* stato vieną kambarį (kelių kambarių iš eilės dalį) pagal st.P ir st.w; st.bk – dalies numeris; laidai ir virvės į kitus kambarius nutiesiami iki durų į tą pusę */
 function buildRoom(){
-  room = new THREE.Group(); room.position.z = st.offZ || 0; hs.add(room); rooms.push(room); st.room = room; const P = st.P, w = st.w, S = L.SHAPE, FARZ = st.bk ? RL - 0.12 : -RL + 0.12; st.lampObjs = [];
+  room = new THREE.Group(); room.position.z = st.offZ || 0; hs.add(room); rooms.push(room); st.room = room; const P = st.P, w = st.w, S = L.SHAPE, bk = st.bk, farZ = t => t > bk ? -RL + 0.12 : RL - 0.12; st.lampObjs = [];
   const flat = (col, x1, z1, x2, z2, g, wd) => { const len = Math.hypot(x2 - x1, z2 - z1); if(len < 0.01) return; const m = SD.mesh(new THREE.BoxGeometry(len + (wd || 0.06), 0.03, wd || 0.06), col, (x1 + x2) / 2, 0.018, (z1 + z2) / 2, g); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); };
-  /* laidas į kitą kambarį: palei sieną iki durų */
-  const farWire = (cm, x, z, g) => { flat(cm, x, z, x, FARZ, g); flat(cm, x, FARZ, (x < 0 ? -1 : 1) * 1.25, FARZ, g); };
-  for(const o of P.fixed) solidMesh(o, room);
-  st.mb = w.boxes.map(b => solidMesh(["b", cx(b[0]), cz(b[1]), S.B[1], S.B[2], S.B[3], "B"], room));
+  /* laidas į kitą kambarį (t – jo numeris): palei sieną iki durų į tą pusę */
+  const farWire = (cm, x, z, g, t) => { const fz = farZ(t); flat(cm, x, z, x, fz, g); flat(cm, x, fz, (x < 0 ? -1 : 1) * 1.25, fz, g); };
+  const fence = new Set(P.fixed.filter(o => o[6] === "+").map(o => o[1] + "," + o[2])); for(const o of P.fixed) if(o[6] === "+") fenceMesh(o, fence, room); else solidMesh(o, room);
+  /* dėžės vieta, į kurią dėžė dar tik atvažiuos iš ankstesnio kambario, kol kas tuščia (modelis paslėptas) */
+  st.mb = w.boxes.map(b => { const m = solidMesh(["b", cx(b[0]), cz(b[1]), S.B[1], S.B[2], S.B[3], "B"], room); if(b[0] < 0) m.visible = false; return m; });
   /* vežimėlis: dėžė su ratukais, ant kurios stovi prožektorius */
   for(const Lm of P.lamps) if(Lm.ride !== undefined){ const m = st.mb[Lm.ride], wm2 = SD.std("#20232d"); for(const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]){ const wh = SD.mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.1, 14), wm2, dx * 0.36, -S.B[3] / 2 + 0.17, dz * 0.47, m); wh.rotation.x = Math.PI / 2; } SD.mesh(new THREE.BoxGeometry(0.5, 0.08, 0.5), SD.std("#ffd23f", { emissive: 0x4a3a05 }), 0, S.B[3] / 2 + 0.04, 0, m); }
   st.mc = P.cheese.map(s => solidMesh(["b", cx(s[0]), cz(s[1]), S.S[1], S.S[2], S.S[3], "S"], room));
@@ -174,27 +180,40 @@ function buildRoom(){
   st.mw = w.wheels.map(b => { const g = new THREE.Group(), side = SD.std("#ffffff", { map: tx.cheese, emissive: 0x4a3a08 }), top = SD.std("#e8b830", { emissive: 0x3a2a04 }), m = SD.mesh(new THREE.CylinderGeometry(S.W[1], S.W[1], S.W[2], 28), [side, top, top], 0, S.W[2] / 2, 0, g); m.castShadow = m.receiveShadow = true;
     const ring = SD.mesh(new THREE.TorusGeometry(S.W[1] + 0.01, 0.035, 8, 28), SD.std("#c98a00"), 0, S.W[2] * 0.62, 0, g); ring.rotation.x = Math.PI / 2; g.position.set(cx(b[0]), 0, cz(b[1])); room.add(g); return g; });
   /* kabantys maišai: kabo ant kabliuko (šiek tiek siūbuoja), virvė nuo kabliuko nutiesta iki kuoliuko; nugraužus virvę maišas nukrenta */
-  st.ms = P.ropes.map((q, n) => { const HANG = 2.5, PV = L.SHAPE.sack[2] + 0.75, g = new THREE.Group(), sack = sackMesh(g); sack.position.y = -PV; const cord = SD.mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.75, 6), new THREE.MeshBasicMaterial({ color: 0xe9dcb8 }), 0, -0.375, 0, g);
+  /* virvė į kitą kambarį: čia tik kuoliukas su spalvotu bumbulu ir virvė, kylanti durų link; maišas kabo (ir nukrenta) kitame kambaryje */
+  st.ms = P.ropes.map((q, n) => { const peg = SD.mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.45, 8), SD.std("#d9c7a0", { emissive: 0x3a3320 }), cx(q[0]), 0.22, cz(q[1]), room); peg.castShadow = true;
+    if(q.length > 4){ const col = FARC[n % FARC.length]; SD.mesh(new THREE.SphereGeometry(0.14, 12, 8), new THREE.MeshBasicMaterial({ color: col }), cx(q[0]), 0.52, cz(q[1]), room);
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx(q[0]), 0.42, cz(q[1])), new THREE.Vector3(cx(q[0]) * 0.25, LTOP, farZ(q[4]))]), new THREE.LineBasicMaterial({ color: col })); room.add(line); return { far: true, line }; }
+    const HANG = 2.5, PV = L.SHAPE.sack[2] + 0.75, g = new THREE.Group(), sack = sackMesh(g); sack.position.y = -PV; const cord = SD.mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.75, 6), new THREE.MeshBasicMaterial({ color: 0xe9dcb8 }), 0, -0.375, 0, g);
     g.position.set(cx(q[2]), HANG + PV, cz(q[3])); room.add(g); SD.mesh(new THREE.SphereGeometry(0.07, 8, 6), SD.std("#2b2f3a"), cx(q[2]), HANG + PV, cz(q[3]), room);
-    const peg = SD.mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.45, 8), SD.std("#d9c7a0", { emissive: 0x3a3320 }), cx(q[0]), 0.22, cz(q[1]), room); peg.castShadow = true;
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx(q[0]), 0.42, cz(q[1])), new THREE.Vector3(cx(q[2]), HANG + PV, cz(q[3]))]), new THREE.LineBasicMaterial({ color: 0xe9dcb8 })); room.add(line);
     const mark = SD.mesh(new THREE.RingGeometry(0.34, 0.44, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide }), cx(q[2]), 0.02, cz(q[3]), room); mark.rotation.x = -Math.PI / 2;
     return { g, sack: sack.userData.body, cord, line, mark, y: HANG, pv: PV, ph: n * 1.7, v: 0, sq: 0, fall: false }; });
+  /* maišai, kurių kuoliukas kitame kambaryje: raištis ir virvė – kuoliuko spalvos */
+  st.mfs = P.fsacks.map((q, n) => { const col = FARC[q[3] % FARC.length], HANG = 2.5, PV = L.SHAPE.sack[2] + 0.75, g = new THREE.Group(), sack = sackMesh(g, col); sack.position.y = -PV; const cord = SD.mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.75, 6), new THREE.MeshBasicMaterial({ color: col }), 0, -0.375, 0, g);
+    g.position.set(cx(q[0]), HANG + PV, cz(q[1])); room.add(g); SD.mesh(new THREE.SphereGeometry(0.07, 8, 6), SD.std("#2b2f3a"), cx(q[0]), HANG + PV, cz(q[1]), room);
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx(q[0]), HANG + PV, cz(q[1])), new THREE.Vector3(cx(q[0]) * 0.25, LTOP, farZ(q[2]))]), new THREE.LineBasicMaterial({ color: col })); room.add(line);
+    const mark = SD.mesh(new THREE.RingGeometry(0.34, 0.44, 24), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, side: THREE.DoubleSide }), cx(q[0]), 0.02, cz(q[1]), room); mark.rotation.x = -Math.PI / 2;
+    return { g, sack: sack.userData.body, cord, line, mark, y: HANG, pv: PV, ph: n * 1.7 + 0.6, v: 0, sq: 0, fall: false }; });
   st.mk = P.cables.map(k => { const Lm = k[2] >= L.FAR ? null : P.lamps[k[2]], g = new THREE.Group(), cm = SD.std("#15171f"), seg = (x1, z1, x2, z2) => { const len = Math.hypot(x2 - x1, z2 - z1); if(len < 0.01) return; const m = SD.mesh(new THREE.BoxGeometry(len + 0.07, 0.035, 0.07), cm, (x1 + x2) / 2, 0.02, (z1 + z2) / 2, g); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); };
-    const x = cx(k[0]), z = cz(k[1]), wx = x < 0 ? -RW : RW; if(Lm){ seg(Lm.x, Lm.z, x, Lm.z); seg(x, Lm.z, x, z); seg(x, z, wx, z); } else farWire(cm, x, z, g);
+    const x = cx(k[0]), z = cz(k[1]), wx = x < 0 ? -RW : RW; if(Lm){ seg(Lm.x, Lm.z, x, Lm.z); seg(x, Lm.z, x, z); seg(x, z, wx, z); } else farWire(cm, x, z, g, L.farLamp(k[2])[0]);
     const plug = SD.mesh(new THREE.BoxGeometry(0.22, 0.1, 0.16), SD.std("#e5484d", { emissive: 0x4a1012 }), x, 0.05, z, g); room.add(g); return { g, plug }; });
-  const wire = (k, col) => { const g = new THREE.Group(), cm = SD.std(col), x = cx(k[0]), z = cz(k[1]), seg = (x1, z1, x2, z2) => { const len = Math.hypot(x2 - x1, z2 - z1); if(len < 0.01) return; const m = SD.mesh(new THREE.BoxGeometry(len + 0.06, 0.03, 0.06), cm, (x1 + x2) / 2, 0.018, (z1 + z2) / 2, g); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); }; for(const i of k[2]){ if(i >= L.FAR){ farWire(cm, x, z, g); continue; } const Lm = P.lamps[i]; seg(x, z, Lm.x, z); seg(Lm.x, z, Lm.x, Lm.z); } room.add(g); };
-  /* lempos, kurias valdo kito kambario jungiklis ar kabelis: laidas nuo lempos iki durų */
-  if(st.other){ const O = st.other, mark = (i, col) => { const Lm = P.lamps[i - L.FAR]; if(Lm) farWire(SD.std(col), Lm.x, Lm.z, room); }; for(const k of O.switches || []) for(const i of k[2]) if(i >= L.FAR) mark(i, "#3b6fd6"); for(const k of O.cables || []) if(k[2] >= L.FAR) mark(k[2], "#15171f"); }
+  const wire = (k, col) => { const g = new THREE.Group(), cm = SD.std(col), x = cx(k[0]), z = cz(k[1]), seg = (x1, z1, x2, z2) => { const len = Math.hypot(x2 - x1, z2 - z1); if(len < 0.01) return; const m = SD.mesh(new THREE.BoxGeometry(len + 0.06, 0.03, 0.06), cm, (x1 + x2) / 2, 0.018, (z1 + z2) / 2, g); m.rotation.y = -Math.atan2(z2 - z1, x2 - x1); }; for(const i of k[2]){ if(i >= L.FAR){ farWire(cm, x, z, g, L.farLamp(i)[0]); continue; } const Lm = P.lamps[i]; seg(x, z, Lm.x, z); seg(Lm.x, z, Lm.x, Lm.z); } room.add(g); };
+  /* lempos, kurias valdo kito kambario jungiklis ar kabelis: laidas nuo lempos iki durų į to kambario pusę */
+  st.Ps.forEach((O, t) => { if(t === bk) return; const mark = (i, col) => { const f = L.farLamp(i), Lm = f[0] === bk ? P.lamps[f[1]] : null; if(Lm) farWire(SD.std(col), Lm.x, Lm.z, room, t); }; for(const k of O.switches) for(const i of k[2]) if(i >= L.FAR) mark(i, "#3b6fd6"); for(const k of O.cables) if(k[2] >= L.FAR) mark(k[2], "#15171f"); });
   /* urveliai: tamsi anga grindyse su spalvotu apvadu (tos pačios spalvos – to paties urvelio galai) */
-  P.holes.forEach((h, i) => { const col = ["#ff8a3d", "#4dd0e1", "#c084fc"][i % 3]; for(const e of [0, 2]){ const x = cx(h[e]), z = cz(h[e + 1]); const d = SD.mesh(new THREE.CircleGeometry(0.4, 28), new THREE.MeshBasicMaterial({ color: 0x0b0d14 }), x, 0.016, z, room); d.rotation.x = -Math.PI / 2; const r = SD.mesh(new THREE.TorusGeometry(0.43, 0.07, 8, 28), SD.std(col, { emissive: col, emissiveIntensity: 0.35 }), x, 0.05, z, room); r.rotation.x = Math.PI / 2; } });
+  P.holes.forEach((h, i) => { const far = h.length > 4, col = far ? ["#c084fc", "#4dff8a", "#ff8a3d"][(h[5] ? h[6] : i) % 3] : ["#ff8a3d", "#4dd0e1", "#c084fc"][i % 3]; for(const e of far ? [0] : [0, 2]){ const x = cx(h[e]), z = cz(h[e + 1]); const d = SD.mesh(new THREE.CircleGeometry(0.4, 28), new THREE.MeshBasicMaterial({ color: 0x0b0d14 }), x, 0.016, z, room); d.rotation.x = -Math.PI / 2; const r = SD.mesh(new THREE.TorusGeometry(0.43, 0.07, 8, 28), SD.std(col, { emissive: col, emissiveIntensity: 0.35 }), x, 0.05, z, room); r.rotation.x = Math.PI / 2; } });
   /* vartai su šviesos jutikliu: jutiklis (raudonas – apšviestas, žalias – šešėlyje), laidas ir virbai, kurie atsidarius nusileidžia į grindis */
-  st.mg = P.gates.map(g => { const x = cx(g[0]), z = cz(g[1]), cm = SD.std("#2aa198"), q0 = g[2][0]; flat(cm, x, z, cx(q0[0]), z, room); flat(cm, cx(q0[0]), z, cx(q0[0]), cz(q0[1]), room);
-    SD.mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.12, 16), SD.std("#2b2f3a"), x, 0.06, z, room); const lens = SD.mesh(new THREE.SphereGeometry(0.15, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff5a4d }), x, 0.14, z, room);
-    const bars = g[2].map(q => { const b = new THREE.Group(), bm = SD.std("#aab4c8", { metalness: 0.5, roughness: 0.35, emissive: 0x20242e }), ns = (st.R.lv.up && st.bk ? st.R.lv.up : st.R.lv).map, row = ns[q[1]] || "", alongX = (row[q[0] - 1] === "X" || row[q[0] + 1] === "X" || row[q[0] - 1] === "=" || row[q[0] + 1] === "=");
+  const rows = L.chain(st.R.lv)[bk].map, gateBars = q => { const b = new THREE.Group(), bm = SD.std("#aab4c8", { metalness: 0.5, roughness: 0.35, emissive: 0x20242e }), row = rows[q[1]] || "", side = c => c === "X" || c === "=" || c === "+", alongX = side(row[q[0] - 1]) || side(row[q[0] + 1]);
       for(let k = -2; k <= 2; k++) SD.mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.3, 8), bm, alongX ? k * 0.2 : 0, 0.65, alongX ? 0 : k * 0.2, b); SD.mesh(new THREE.BoxGeometry(alongX ? 1 : 0.1, 0.09, alongX ? 0.1 : 1), bm, 0, 1.3, 0, b); b.position.set(cx(q[0]), 0, cz(q[1])); room.add(b);
       /* vartų stulpeliai lieka matomi ir tada, kai virbai nusileidę */
-      for(const k of [-1, 1]) SD.mesh(new THREE.BoxGeometry(0.12, 1.42, 0.12), SD.std("#6b7488", { metalness: 0.4, roughness: 0.4, emissive: 0x161a22 }), cx(q[0]) + (alongX ? k * 0.47 : 0), 0.71, cz(q[1]) + (alongX ? 0 : k * 0.47), room); return b; }); return { lens, bars, shut: true }; });
+      for(const k of [-1, 1]) SD.mesh(new THREE.BoxGeometry(0.12, 1.42, 0.12), SD.std("#6b7488", { metalness: 0.4, roughness: 0.4, emissive: 0x161a22 }), cx(q[0]) + (alongX ? k * 0.47 : 0), 0.71, cz(q[1]) + (alongX ? 0 : k * 0.47), room); return b; };
+  /* jei vartai kitame kambaryje – nuo jutiklio laidas eina iki durų; virbų čia nėra */
+  st.mg = P.gates.map(g => { const x = cx(g[0]), z = cz(g[1]), cm = SD.std("#2aa198"), far = g.length > 3; if(far) farWire(cm, x, z, room, g[3]); else { const q0 = g[2][0]; flat(cm, x, z, cx(q0[0]), z, room); flat(cm, cx(q0[0]), z, cx(q0[0]), cz(q0[1]), room); }
+    SD.mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.12, 16), SD.std("#2b2f3a"), x, 0.06, z, room); const lens = SD.mesh(new THREE.SphereGeometry(0.15, 14, 10), new THREE.MeshBasicMaterial({ color: 0xff5a4d }), x, 0.14, z, room);
+    return { lens, bars: far ? [] : g[2].map(gateBars), shut: true }; });
+  /* vartai, kurių jutiklis kitame kambaryje: laidas nuo vartų iki durų į jutiklio pusę */
+  st.mfg = P.fgates.map(g => { const q0 = g[0][0]; farWire(SD.std("#2aa198"), cx(q0[0]) + 0.62, cz(q0[1]), room, g[1]); return { lens: null, bars: g[0].map(gateBars), shut: true }; });
   /* lempų virvės (drops): kuoliukas ir virvė iki lubų virš lempos */
   st.md = P.drops.map(d => { const Lm = P.lamps[d[2]]; const peg = SD.mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.45, 8), SD.std("#d9c7a0", { emissive: 0x3a3320 }), cx(d[0]), 0.22, cz(d[1]), room); peg.castShadow = true;
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(cx(d[0]), 0.42, cz(d[1])), new THREE.Vector3(Lm.x, LTOP, Lm.z)]), new THREE.LineBasicMaterial({ color: 0xe9dcb8 })); room.add(line); return { line }; });
@@ -220,7 +239,8 @@ function buildRoom(){
   syncLamps(); syncGates(true);
 }
 /* lempų ir valdiklių vaizdas pagal tai, kurios lempos dabar iš tikrųjų šviečia (st.on) */
-function syncGates(quiet){ st.mg.forEach((o, i) => { const shut = st.obs.some(q => q[6] === "G" && q[7] === i); if(shut !== o.shut && !quiet) MK.sfx.whoosh(); o.shut = shut; o.lens.material.color.set(shut ? 0xff5a4d : 0x4dff8a); if(quiet) for(const b of o.bars) b.position.y = shut ? 0 : -1.24; }); }
+function syncGates(quiet){ const P = st.P, gs = P.gates.length ? L.gatesShut(P, st.w, L.baseObs(P, st.w)) : [], upd = (o, shut) => { if(shut !== o.shut && !quiet) MK.sfx.whoosh(); o.shut = shut; if(o.lens) o.lens.material.color.set(shut ? 0xff5a4d : 0x4dff8a); if(quiet) for(const b of o.bars) b.position.y = shut ? 0 : -1.24; };
+  st.mg.forEach((o, i) => upd(o, gs[i])); st.mfg.forEach((o, i) => upd(o, st.w.fg[i])); }
 function syncLamps(){ const P = st.P; st.lampObjs.forEach((o, i) => { const on = st.on[i]; o.sl.intensity = on ? 4.2 : 0; o.cone.visible = on; o.bulb.material.color.set(on ? 0xfff6c9 : 0x565b6e); });
   st.msw.forEach((o, i) => { const on = P.switches[i][2].some(k => st.w.on[k]); o.knob.position.y = on ? 1.02 : 0.88; o.knob.material.color.set(on ? 0xffd23f : 0x3b82f6); }); }
 
@@ -235,24 +255,27 @@ function startRoom(idx){
   stopDance(); dress(); const R = ROOMS[idx]; picking = false; mouse.visible = glow.visible = true;
   $("mh").innerHTML = `<div class="mtop"><div class="mcard" id="hR"></div><div class="mcard hearts" id="hH"></div><button type="button" class="hbtn" id="hRe" aria-label="${X.restart}" title="${X.restart}">↺</button></div><div class="mrow"><div class="mbar low" id="hBar"><i style="width:0"></i></div><div class="mcard" id="hT"></div><div class="mcard tmr" id="hC" hidden></div></div><div class="mmsg top" id="hMsg"></div><button type="button" class="abtn" id="hAct" disabled><b></b>${navigator.maxTouchPoints > 0 ? "" : `<small>${X.keyHint}</small>`}</button>`;
   $("hRe").onclick = () => { MK.sfx.tap(); reset(); }; $("hAct").addEventListener("pointerdown", e => { e.preventDefault(); press(); });
-  st = { idx, R, P: L.parse(R.lv), fails: 0, over: false, t: 0, doneT: 0, msgT: 0, actKey: "?", tubeCoins: 0, seen2: false }; reset(true); say(tipFor(R), "new"); st.msgT = 7; MK.sfx.whoosh();
+  st = { idx, R, P: L.parse(R.lv), fails: 0, over: false, t: 0, doneT: 0, msgT: 0, actKey: "?", tubeCoins: 0 }; reset(true); say(tipFor(R), "new"); st.msgT = 7; MK.sfx.whoosh();
 }
 const tipFor = R => { const t = X.tips[R.id]; return typeof t === "function" ? t(X.who[who()]) : t || ""; };   /* tik naujo dalyko paaiškinimas, ne sprendimo užuomina */
-/* kambario dalys: paprastas kambarys – viena dalis, dvigubas (aprašo laukas up) – dvi; kiekviena dalis turi savo taisyklių būseną ir savo daiktų modelius */
-const PF = ["P", "w", "obs", "lamps", "on", "onKey", "mb", "mc", "mw", "ms", "mk", "mbt", "msw", "mtm", "mg", "md", "lampObjs", "tubeObjs", "cat", "gaze", "room", "offZ"];
-function usePart(k){ if(st.pi >= 0) for(const f of PF) st.parts[st.pi][f] = st[f]; st.pi = k; for(const f of PF) st[f] = st.parts[k][f]; room = st.room; }
+/* kambario dalys: paprastas kambarys – viena dalis, keli kambariai iš eilės (aprašo laukas up) – dvi ar trys; kiekviena dalis turi savo daiktų modelius,
+   o taisyklių būsenos – visų dalių kartu (st.ws), nes veiksmas viename kambaryje gali ką nors pakeisti kitame */
+const PF = ["P", "obs", "lamps", "on", "onKey", "mb", "mc", "mw", "ms", "mfs", "mk", "mbt", "msw", "mtm", "mg", "mfg", "md", "lampObjs", "tubeObjs", "cat", "gaze", "room", "offZ"];
+function usePart(k){ if(st.pi >= 0) for(const f of PF) st.parts[st.pi][f] = st[f]; st.pi = k; for(const f of PF) st[f] = st.parts[k][f]; st.w = st.ws[k]; room = st.room; }
 function reset(first){
-  clearRooms(); const lvs = st.R.lv.up ? [st.R.lv, st.R.lv.up] : [st.R.lv]; st.pi = -1; st.nTubes = 0; st.parts = [];
-  lvs.forEach((lv, k) => { st.P = L.parse(lv); st.bk = k; st.other = lvs.length > 1 ? lvs[1 - k] : null; st.offZ = -k * DZ; st.tubeBase = st.nTubes; st.nTubes += st.P.tubes.length; st.w = L.world0(st.P); st.obs = L.obstacles(st.P, st.w); st.lamps = L.lampsOf(st.P, st.w);
-    const p0 = k ? L.ENTRY : st.P.start; st.on = L.onAt(st.P, st.w, p0[0], p0[1], st.t); st.onKey = st.on.join(); buildRoom(); const o = {}; for(const f of PF) o[f] = st[f]; st.parts.push(o); });
-  usePart(0); partLights(); shell2.visible = st.parts.length > 1; camZ = 0; st.slide = null; st.hop = null; st.dive = null; pose();
+  clearRooms(); const Ps = st.Ps = L.parseAll(st.R.lv); st.ws = L.worlds0(Ps); st.pi = -1; st.nTubes = 0; st.parts = [];
+  Ps.forEach((P, k) => { st.P = P; st.bk = k; st.offZ = -k * DZ; st.tubeBase = st.nTubes; st.nTubes += P.tubes.length; st.w = st.ws[k]; st.obs = L.obstacles(P, st.w); st.lamps = L.lampsOf(P, st.w);
+    const p0 = k ? L.ENTRY : P.start; st.on = L.onAt(P, st.w, p0[0], p0[1], st.t); st.onKey = st.on.join(); buildRoom(); const o = {}; for(const f of PF) o[f] = st[f]; st.parts.push(o); });
+  usePart(0); partLights(); shells.forEach((sh, i) => { sh.visible = i < st.parts.length - 1; }); camZ = 0; st.slide = null; st.hop = null; st.dive = null; st.seenP = [true]; pose();
   st.tmrS = -1; st.x = st.P.start[0]; st.z = st.P.start[1]; st.face = Math.PI; st.meter = 0; st.safe = 0.2; st.got = 0; st.gn = null; st.doneT = 0; st.isLit = false; ring.visible = false; mouse.scale.setScalar(MS); hud(); if(!first) say(""); }
 /* šviečia tik tos dalies lempos, kurioje dabar pelytė (kitos dalies šviesa pro sieną neturi kristi) */
 function partLights(){ st.parts.forEach((q, k) => { if(k !== st.pi) for(const o of q.lampObjs){ o.sl.intensity = 0; o.cone.visible = false; } }); syncLamps(); }
-/* perėjimas į kitą dvigubo kambario dalį: pelytė atsiranda prie tų pačių durų kitoje pusėje, vaizdas persislenka */
-function goPart(k){ const gx = st.x, gz = st.z + st.offZ; usePart(k); const p = k ? L.ENTRY : L.BACK; st.x = p[0]; st.z = p[1]; st.obs = L.obstacles(st.P, st.w); st.lamps = L.lampsOf(st.P, st.w); st.on = L.onAt(st.P, st.w, st.x, st.z, st.t); st.onKey = st.on.join(); partLights(); syncGates(true);
-  st.hop = { dx: gx - st.x, dz: gz - (st.z + st.offZ), t: 0 }; st.slide = { from: camZ, to: st.offZ, t: 0 }; st.gn = null; ring.visible = false; st.actKey = "?"; st.safe = Math.max(st.safe, 0.3); MK.sfx.whoosh();
-  if(k === 1 && !st.seen2){ st.seen2 = true; const t2 = X.tips[st.R.id + "b"]; if(t2){ say(t2, "new"); st.msgT = 6; } } }
+/* maišai, kurių virvė nugraužta kitame kambaryje, kol pelytės čia nebuvo, – jau guli ant grindų */
+function settle(){ st.mfs.forEach((o, i) => { if(st.w.fs[i] && !o.fall){ o.fall = true; o.y = 0; o.g.rotation.set(0, 0, 0); o.g.position.y = o.pv; o.sack.castShadow = true; o.line.visible = o.cord.visible = o.mark.visible = false; } }); }
+/* perėjimas į kitą kambarį: pro duris pelytė atsiranda prie tų pačių durų kitoje pusėje, pro urvelį – prie kito jo galo (pos); vaizdas persislenka */
+function goPart(k, pos){ const from = st.pi, gx = st.x, gz = st.z + st.offZ; usePart(k); const p = pos || (k > from ? L.ENTRY : L.BACK); st.x = p[0]; st.z = p[1]; st.obs = L.obstacles(st.P, st.w); st.lamps = L.lampsOf(st.P, st.w); st.on = L.onAt(st.P, st.w, st.x, st.z, st.t); st.onKey = st.on.join(); partLights(); syncGates(true); settle(); unstuck();
+  st.hop = pos ? null : { dx: gx - st.x, dz: gz - (st.z + st.offZ), t: 0 }; st.slide = { from: camZ, to: st.offZ, t: 0 }; st.gn = null; ring.visible = false; st.actKey = "?"; st.safe = Math.max(st.safe, pos ? 0.5 : 0.3); MK.sfx.whoosh();
+  if(!st.seenP[k]){ st.seenP[k] = true; const t2 = X.tips[st.R.id + "abc"[k]]; if(t2){ say(t2, "new"); st.msgT = 6; } } }
 function start(){ init(); pose(); dress(); homeInit(); if(nst().hero) showHome(); else showHero(); }
 function stop(){ stopDance(); st = null; picking = false; keys.clear(); joy = null; if(joyEl){ joyEl.remove(); joyEl = null; } }
 function back(){ if(picking && hv.mode !== "home" && hv.mode !== "hero" && nst().hero){ showHome(); return true; } if(picking || !st) return false; $("ov").innerHTML = ""; showPicker(); return true; }
@@ -269,12 +292,11 @@ function win(){
 /* ---------- veiksmai ---------- */
 function unstuck(){ if(!L.solid(st.obs, st.lamps, st.x, st.z, MR)) return; for(let r = 0.1; r < 2; r += 0.1) for(let k = 0; k < 16; k++){ const x = st.x + Math.cos(k * 0.3927) * r, z = st.z + Math.sin(k * 0.3927) * r; if(!L.solid(st.obs, st.lamps, x, z, MR)){ st.x = x; st.z = z; return; } } }
 function doAct(a){
-  if(a.type === "hole"){ const e = L.holeExit(st.P, a); st.dive = { t: 0, to: e, done: false }; st.safe = Math.max(st.safe, 0.5); MK.sfx.whoosh(); return; }
-  st.w = L.apply(st.P, st.w, a, st.t); st.obs = L.obstacles(st.P, st.w); st.lamps = L.lampsOf(st.P, st.w);
-  /* dvigubas kambarys: jungiklis ar kabelis gali valdyti kito kambario lempas */
-  if(st.parts.length > 1){ const far = L.farOf(st.P, a); if(far.length){ const q = st.parts[1 - st.pi]; q.w = L.applyFar(q.w, far); } }
+  if(a.type === "hole"){ const e = L.holeExit(st.P, a); st.dive = { t: 0, to: e, part: a.part, done: false }; st.safe = Math.max(st.safe, 0.5); MK.sfx.whoosh(); return; }
+  /* veiksmas gali ką nors pakeisti ir kituose kambariuose: lempas, vartus, maišus, pro duris prastumtą dėžę */
+  st.ws = L.act(st.Ps, st.ws, st.pi, a, st.t); st.w = st.ws[st.pi]; st.obs = L.obstacles(st.P, st.w); st.lamps = L.lampsOf(st.P, st.w);
   syncGates();
-  if(a.type === "push" || a.type === "roll"){ MK.sfx.whoosh(); st.pushT = 0.24; } else if(a.type === "cheese"){ st.mc[a.i].userData.gone = 1; MK.sfx.good(); } else if(a.type === "rope"){ const s = st.ms[a.i]; s.fall = true; s.line.visible = false; s.cord.visible = false; s.mark.visible = false; MK.sfx.whoosh(); }
+  if(a.type === "push" || a.type === "roll"){ MK.sfx.whoosh(); st.pushT = 0.24; } else if(a.type === "cheese"){ st.mc[a.i].userData.gone = 1; MK.sfx.good(); } else if(a.type === "rope"){ const s = st.ms[a.i]; s.line.visible = false; MK.sfx.whoosh(); if(s.far){ say(X.farSack, "good"); st.msgT = 2.2; } else { s.fall = true; s.cord.visible = false; s.mark.visible = false; } }
   else if(a.type === "cable"){ const p = st.mk[a.i].plug.material; p.color.set("#565b6e"); p.emissive.set(0x000000); MK.sfx.good(); } else if(a.type === "switch") MK.sfx.tap(); else if(a.type === "timer") MK.sfx.whoosh(); else if(a.type === "drop"){ st.md[a.i].line.visible = false; MK.sfx.whoosh(); }
   unstuck();
 }
@@ -290,21 +312,23 @@ function frame(dt){
   /* lempos: kabanti nusileidžia palengva, prožektorius ant vežimėlio važiuoja kartu su dėže; šviesos taisyklės (st.lamps) pasikeičia iš karto */
   st.lampObjs.forEach((o, i) => { const Lm = o.L, C = st.lamps[i], a = L.lampAngle(C, t); o.h += (C.h - o.h) * Math.min(1, dt * 3.5); const h = o.h + L.lampH(C, t) - C.h, rr = C.reach * o.h / C.h; let x = C.x, z = C.z; if(Lm.ride !== undefined){ const m = st.mb[Lm.ride]; x = m.position.x; z = m.position.z; }
     o.sl.position.set(x, h, z); o.sl.target.position.set(x + Math.cos(a) * rr, 0, z + Math.sin(a) * rr); const y0 = Lm.hang ? LTOP : Lm.ride !== undefined ? L.SHAPE.B[3] : 0; o.pole.scale.y = Math.max(0.01, Math.abs(y0 - h)); o.pole.position.set(x, (y0 + h) / 2, z); o.head.position.set(x, h, z); o.head.lookAt(x + Math.cos(a) * rr, 0, z + Math.sin(a) * rr); });
-  for(const o of st.mg) for(const b of o.bars) b.position.y += ((o.shut ? 0 : -1.24) - b.position.y) * Math.min(1, dt * 9);
+  for(const o of st.mg.concat(st.mfg)) for(const b of o.bars) b.position.y += ((o.shut ? 0 : -1.24) - b.position.y) * Math.min(1, dt * 9);
   if(st.slide){ st.slide.t += dt; const k = Math.min(1, st.slide.t / 0.7), e = k * k * (3 - 2 * k); camZ = st.slide.from + (st.slide.to - st.slide.from) * e; pose(); if(k >= 1) st.slide = null; }
   if(st.hop){ st.hop.t += dt; if(st.hop.t >= 0.35) st.hop = null; }
   for(const g of st.tubeObjs) if(g.visible) g.rotation.y += dt * 2.5;
-  st.mb.forEach((m, i) => { const b = st.w.boxes[i], k = Math.min(1, dt * 14); m.position.x += (cx(b[0]) - m.position.x) * k; m.position.z += (cz(b[1]) - m.position.z) * k; });
+  /* pro duris prastumta dėžė išvažiuoja pro jas ir dingsta; kitame kambaryje ji įvažiuoja nuo durų ir nuslysta iki savo vietos */
+  st.mb.forEach((m, i) => { const b = st.w.boxes[i]; if(b[0] < 0){ if(m.visible){ m.position.z -= dt * 7; if(m.position.z < -RL - 1.2) m.visible = false; } return; } if(!m.visible){ m.visible = true; m.position.x = cx(b[0]); m.position.z = RL + 0.9; }
+    const dx = cx(b[0]) - m.position.x, dz = cz(b[1]) - m.position.z, far = Math.abs(dz) > 1.6, k = Math.min(1, dt * 14); m.position.x += dx * k; m.position.z += far ? Math.sign(dz) * Math.min(Math.abs(dz), dt * 9) : dz * k; });
   st.mw.forEach((m, i) => { const b = st.w.wheels[i], dx = cx(b[0]) - m.position.x, dz = cz(b[1]) - m.position.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * 9); if(d > 1e-3){ m.position.x += dx / d * v; m.position.z += dz / d * v; m.rotation.y += v * 1.6; } });
   for(const m of st.mc) if(m.userData.gone && m.visible){ m.userData.gone += dt * 5; const k = Math.max(0, 2 - m.userData.gone); m.scale.set(k, k, k); m.position.y = 0.85 * k; if(k <= 0) m.visible = false; }
-  for(const s of st.ms){ if(!s.fall){ s.g.rotation.z = Math.sin(t * 1.1 + s.ph) * 0.035; s.g.rotation.x = Math.cos(t * 0.9 + s.ph) * 0.02; continue; }
+  for(const s of st.ms.concat(st.mfs)){ if(s.far) continue; if(!s.fall){ s.g.rotation.z = Math.sin(t * 1.1 + s.ph) * 0.035; s.g.rotation.x = Math.cos(t * 0.9 + s.ph) * 0.02; continue; }
     if(s.y > 0){ s.g.rotation.set(0, 0, 0); s.v += dt * 30; s.y = Math.max(0, s.y - s.v * dt); s.g.position.y = s.y + s.pv; if(s.y === 0){ s.sack.castShadow = true; s.sq = 1; MK.sfx.bad(); } }
     else if(s.sq > 0){ s.sq = Math.max(0, s.sq - dt * 4); const k = Math.sin(s.sq * Math.PI) * 0.16; s.sack.parent.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6); } }
   let cat = null; if(P.cat){ cat = L.catPos(P.cat, t); st.cat.position.set(cat[0], cat[4] ? Math.abs(Math.sin(t * 6)) * 0.05 : 0, cat[1]); st.cat.rotation.y = Math.atan2(cat[2], cat[3]); drawGaze(cat); }
   if(st.doneT > 0){ st.doneT -= dt; if(st.doneT <= 0) return win(); }
   else {
     let vx = (keys.has("R") ? 1 : 0) - (keys.has("L") ? 1 : 0), vz = (keys.has("D") ? 1 : 0) - (keys.has("U") ? 1 : 0); if(joy){ vx += joy.vx; vz += joy.vz; } const vl = Math.hypot(vx, vz);
-    if(st.dive){ st.dive.t += dt; if(!st.dive.done && st.dive.t >= 0.18){ st.dive.done = true; st.x = st.dive.to[0]; st.z = st.dive.to[1]; } if(st.dive.t >= 0.36) st.dive = null; }
+    if(st.dive){ st.dive.t += dt; if(!st.dive.done && st.dive.t >= 0.18){ st.dive.done = true; if(st.dive.part !== undefined) goPart(st.dive.part, st.dive.to); else { st.x = st.dive.to[0]; st.z = st.dive.to[1]; } } if(st.dive.t >= 0.36) st.dive = null; }
     else if(vl > 0.08){ const k = Math.min(1, vl) / vl * SPEED * dt, nx = st.x + vx * k, nz = st.z + vz * k; if(!L.solid(st.obs, st.lamps, nx, st.z, MR)) st.x = nx; if(!L.solid(st.obs, st.lamps, st.x, nz, MR)) st.z = nz; st.face = Math.atan2(vx, vz); st.moving = true; }
     for(const g of st.tubeObjs) if(g.visible && Math.hypot(g.position.x - st.x, g.position.z - st.z) < 0.6){ g.visible = false; st.got++; MK.sfx.star(st.got); const v = g.userData.ripe ? NM.tubeValue(K.floors[st.R.fi].id) : 0; if(v){ const S = nst(); (S.tb[st.R.id] = S.tb[st.R.id] || [])[g.userData.i] = Date.now(); S.extra += v; nsave(S); st.tubeCoins += v; } say(v ? X.tubeCoin(v) : X.tubeEmpty, "good"); st.msgT = v ? 1.2 : 2; hud(); }
     /* veiksmo mygtukas ir graužimas */
@@ -318,8 +342,8 @@ function frame(dt){
     const lamp = st.safe > 0 ? false : L.lit(cat ? L.withCat(st.obs, P.cat, t) : st.obs, st.lamps, st.on, st.x, st.z, t), eyes = !!cat && st.safe <= 0 && L.catSees(st.obs, P.cat, cat, st.x, st.z); st.isLit = lamp || eyes; if(st.safe > 0) st.safe -= dt;
     st.meter = Math.max(0, Math.min(1, st.meter + (eyes ? dt / L.T_CAT : lamp ? dt / L.T_SEE : -dt / L.T_HIDE)));
     if(st.meter >= 1) fail(eyes ? X.catSaw : X.seen); else if(cat && st.safe <= 0 && Math.hypot(cat[0] - st.x, cat[1] - st.z) < L.CAT_TOUCH) fail(X.cat);
-    else if(L.atDoor(st.x, st.z)){ if(st.parts.length > 1 && st.pi === 0) goPart(1); else { st.doneT = 1.0; say(X.door, "good"); st.msgT = 1.2; MK.sfx.good(); } }
-    else if(st.pi === 1 && L.atBack(st.x, st.z)) goPart(0);
+    else if(L.atDoor(st.x, st.z)){ if(st.pi < st.parts.length - 1) goPart(st.pi + 1); else { st.doneT = 1.0; say(X.door, "good"); st.msgT = 1.2; MK.sfx.good(); } }
+    else if(st.pi > 0 && L.atBack(st.x, st.z)) goPart(st.pi - 1);
   }
   const bar = $("hBar"); if(bar) bar.firstChild.style.width = st.meter * 100 + "%";
   if(st.msgT > 0){ st.msgT -= dt; if(st.msgT <= 0) say(""); }

@@ -56,3 +56,23 @@ Antrasis variantas atmestas: „viskas padaryta tik ant greičio, praeiti sudėt
 - `tn.js <nr.>` – naujų kambarių patikra: su atsarga, „patogiai“ (juosta ≤ 40 %), be šešėlių (ir su veiksmais), kiekvienas daiktas būtinas (taip pat urveliai), `traps` (veiksmo nereikia, padarius – neįveikiama), `early` (veiksmas būtinas, bet padarius pirmą – neįveikiama), `decoys`, tūbelės, užspaudimas vartuose. `pick.js`: 4 aukštui papildomai reikalauja „patogiai“; `QUICK=1` – tik perrašyti failą, `ONLY=4` – tikrinti vieną aukštą. `plans.js`: `ONLY=4`; 4 aukšto planai – beveik be šviesos (`LIM: 6`).
 - Vaizdo pamokos: aukšta siena (X) paslepia visą eilutę už savęs (į šiaurę) – jutiklius, mygtukus, urvelius ten dėti negalima; kur nereikia užstoti šviesos, vietoj sienos – suolai (=). Kabanti lempa (h 3,4) ekrane uždengia grindis ~1,7 langelio į šiaurę nuo savęs – todėl kabančios lempos šviečia į šoną (rytus ar vakarus), o kuoliukai po jomis lieka matomi. Viršutinę eilutę dengia užrašai, apatinį dešinį kampą – „Veiksmas“ mygtukas.
 - Daikto būtinumas grindžiamas ne laiku, o būsena: šviesos užtvara turi būti ≥ 3–4 langelių (palankiausiu vertinimu 2,5 langelio perbėgama), graužimo vieta – visa apšviesta (graužti šviesoje negalima).
+
+## 4 aukštas, kambariai 6–10 (2026-12-03): keli kambariai iš eilės
+Narimantui dvigubas kambarys patiko; nurodymai: visi tolesni kambariai – bent dvigubi, judančių lempų visai neatsisakyti („šiek tiek azarto“). Kambariai – `hand4b.js` (patikra: `ROOMS=./hand4b.js node tn.js <nr.>`, 1 = 4-6).
+- Kambarių grandinė: aprašo laukas `up` gali turėti savo `up` (trys kambariai). `L.parseAll(lv)` grąžina visų kambarių aprašus su ryšiais, `L.worlds0(Ps)` – pradines būsenas,
+  `L.act(Ps, ws, kambarys, veiksmas)` – veiksmą su poveikiu kitiems kambariams, `L.sync` – išvestinius ryšius (vartai su jutikliu kitur, nukritę maišai, ar laisva vieta dėžei už durų).
+- Lempų numeriai jungikliuose ir kabeliuose: `100 × (kambario nr. + 1) + lempos nr.` (kambariai nuo 0): 100 – pirmojo kambario lempa 0, 201 – antrojo lempa 1, 300 – trečiojo lempa 0.
+- `gates: [[jutiklio c, r, [[vartų c, r]], kambarys]]` – vartai kitame kambaryje; `ropes: [[kuoliuko c, r, maišo c, r, kambarys]]` – maišas nukrenta kitame kambaryje (žaidime kuoliukas ir maišas – tos pačios spalvos);
+  `holes: [[c, r, c kitur, r kitur, kambarys]]` – urvelis į kitą kambarį (aprašomas viename kambaryje, kitame atsiranda pats); `thru: true` – dėžę nuo langelio (4,1) galima prastumti pro duris:
+  kitame kambaryje ji slysta vidurine eile į šiaurę, kol į ką nors atsiremia (jei (4,12) užimta – prastumti negalima). Dėžė su prožektoriumi pro duris nelenda.
+- Naujas žemėlapio ženklas `+` – vielos tvorelė: pelytė ir dėžės nepraeina, šviesa eina kiaurai (suolai `=` už savęs meta šešėlį, todėl takui atitverti netinka).
+- Po aukštai kabančia lempa (`hang`, h ≥ 2) dėžę ir ratą užstumti galima.
+- Tikrintuvas: `solveChain(lv, o)` (vietoj `solveDouble`) – paieška per visų kambarių būsenas; `chain.js` – visa patikra (naudoja `pick.js` ir `tn.js`), `dbg.js <nr.> <veiksmai...>` – žingsnis po žingsnio
+  (pvz. `push0,0,-1 go roll0,-1,0`; `LIM=16` – „patogumo“ riba, `OPT=1` – palankus vertinimas). Trigubo kambario pilna patikra trunka kelias minutes (4-9 – apie 3 min.).
+- Kambarys su judančia lempa grandinėje: veiksmų jame būti negali (tik kitų kambarių poveikis), perėjimas tikrinamas `solveDyn` nuo įėjimo; įėjimo vietos turi būti visada tamsios (`entryDark`),
+  kad būtų galima palaukti tinkamo momento. Rezultatai įsimenami pagal kambario būseną (`dynMemo`) – be to patikra trukdavo dešimtis minučių.
+- Šluojantis prožektorius, kuris priverčia slėptis (4-8): platus kūgis ir mažas mostas – vidurinė juosta šviečiama VISĄ laiką (pusplotis ≈ kūgis − mostas), pakraščiai – pakaitomis.
+  Žema lempa (h 1,5), kad maišo (1,4) ar kolonos šešėlis siektų per visą kambarį; maišas arti lempos uždengia platų sektorių – toli nuo lempos einančiam takui to pakanka, kad be jo būtų > 2,5 langelio šviesos.
+  Paieška parametrams – trumpas scenarijus per `solveDyn` (su kolonomis / be kolonų; su kiekvienu maišų rinkiniu).
+- Botas (`bot.js`): plano žingsniai `{ part, path, act | go, hole, dyn }`; kambaryje su judančia lempa botas įėjimo vietoje palaukia, kol lempos fazė sutaps su plano pradžia (`PT` – periodas pustakčiais).
+- Vaizdo pamokos: daiktas už aukštos dėžės (#) nematomas – ratui sustabdyti prie mygtuko naudotas suolas; pradžios vieta ne po „Veiksmo“ mygtuku.

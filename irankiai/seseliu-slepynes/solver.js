@@ -19,8 +19,9 @@ function freeMap(P, obs, pad, lamps){ if(pad === undefined) pad = PAD; lamps = l
 /* o.win – laikmačio langas: laikmačio lempos laikomos užgesusiomis */
 function fields(P, w, o){ const obs = L.obstacles(P, w, o.noShadow), lamps = L.lampsOf(P, w), free = freeMap(P, obs, o.opt ? 0.005 : PAD, lamps), lit = new Uint8Array(N), lobs = o.noShadow ? [] : obs, lf = o.opt ? litO : litC, w2 = o.win ? Object.assign({}, w, { tmr: P.timers.map(() => 1e9) }) : w, tt = o.win ? 0 : null; if(!o.noLight) for(let c = 0; c < N; c++) lit[c] = free[c] && lf(lobs, lamps, L.onAt(P, w2, X(c), Z(c), tt), X(c), Z(c), 0) ? 1 : 0;
   /* urveliai: iš langelių, kuriuose galimas veiksmas „lįsti“, – tiesiai į kitą urvelio galą */
-  let hop = null; if(P.holes.length && !(o.skipHole === true)){ hop = new Int32Array(N).fill(-1); for(let c = 0; c < N; c++){ if(!free[c]) continue; const a = L.action(P, w, X(c), Z(c)); if(a && a.type === 'hole' && !(o.skip && o.skip(a))) hop[c] = cellOf(L.holeExit(P, a)); } }
-  return { obs, free, lit, hop }; }
+  /* urvelis į kitą kambarį – ne briauna, o perėjimas: far = [[langelis, urvelio nr., kambarys, langelis ten], ...] */
+  let hop = null, far = null; if(P.holes.length && !(o.skipHole === true)){ hop = new Int32Array(N).fill(-1); for(let c = 0; c < N; c++){ if(!free[c]) continue; const a = L.action(P, w, X(c), Z(c)); if(a && a.type === 'hole' && !(o.skip && o.skip(a))){ if(a.part !== undefined) (far = far || []).push([c, a.i, a.part, cellOf(L.holeExit(P, a))]); else hop[c] = cellOf(L.holeExit(P, a)); } } }
+  return { obs, free, lit, hop, far }; }
 /* mažiausia pastebėjimo juostos reikšmė kiekviename langelyje (vienetas 0,025; šviesoje +2, tamsoje −3 per pustaktį) */
 function reach(F, seeds, LIM){ const m = new Int16Array(N).fill(32000), par = new Int32Array(N).fill(-1), q = []; for(const s of seeds) if(F.free[s.c] && s.m < m[s.c]){ m[s.c] = s.m; q.push(s.c); }
   for(let h = 0; h < q.length; h++){ const c = q[h], i = c % NX, j = (c / NX) | 0, mc = m[c];
@@ -74,30 +75,50 @@ function solveStatic(lv, o = {}){
       queue.push({ w: t === 'timer' ? nd.w : L.apply(P, nd.w, v.a, 0), seeds: [{ c: v.c, m: INSTANT[t] ? v.m : 0, left: t === 'timer' ? S : INSTANT[t] ? v.l : Math.max(0, v.l - GNAW_T) }], d: nd.d + 1, prev: nd, via: v }); } }
   return { ok: false, states: count, trapped };
 }
-/* dvigubas kambarys (du kambariai su perėjimu pro duris pirmyn ir atgal, be judančių lempų ir laikmačių): paieška per abiejų kambarių būsenas.
-   lvs = [pirmas, antras]; o.skip(a, kambario nr.) – uždrausti veiksmą; grąžina mažiausią veiksmų skaičių ir (o.plan) planą: [{ part, path, act | go }] */
-function solveDouble(lvs, o = {}){
-  const Ps = lvs.map(L.parse), LIM = o.LIM || (o.opt ? 40 : 26), maxD = o.maxDepth === undefined ? 30 : o.maxDepth, maxS = o.maxStates || 8000, seen = new Set();
-  const fcs = [new Map(), new Map()], FF = (r, w) => { const k = JSON.stringify(w); let v = fcs[r].get(k); if(!v){ v = fields(Ps[r], w, o.skip ? Object.assign({}, o, { skip: a => o.skip(a, r) }) : o); fcs[r].set(k, v); } return v; };
-  const ENT = cellOf(L.ENTRY), BCK = cellOf(L.BACK), buckets = [[{ r: 0, ws: o.worlds || [L.world0(Ps[0]), L.world0(Ps[1])], seeds: [{ c: cellOf(Ps[0].start), m: 0 }], d: 0, prev: null, via: null }]]; let count = 0, trapped = 0;
+/* keli kambariai iš eilės (perėjimai pro duris pirmyn ir atgal, urveliai tarp kambarių, ryšiai tarp kambarių; be laikmačių): paieška per visų kambarių būsenas.
+   lv – pirmo kambario aprašas (kiti – lauke up); o.skip(a, kambario nr., P) – uždrausti veiksmą; grąžina mažiausią veiksmų skaičių ir (o.plan) planą: [{ part, path, act | go, dyn }].
+   Kambarys su judančia lempa: veiksmų jame nėra, o perėjimas per jį tikrinamas paieška laike (solveDyn) nuo įėjimo; laikoma, kad įėjimo vietoje galima laukti (ji visada tamsi – tikrina entryDark). */
+const dynPart = P => P.lamps.some(l => l.rot || l.sw || l.hv);
+/* urvelio tapatybė (kambarys:numeris ten, kur jis aprašytas) – kad uždraudus urvelį būtų uždrausti abu jo galai */
+const holeKey = (P, a) => { const h = P.holes[a.i]; return h[5] ? h[4] + ':' + h[6] : P.part + ':' + a.i; };
+function solveChain(lv, o = {}){
+  const Ps = L.parseAll(lv), n = Ps.length, LIM = o.LIM || (o.opt ? 40 : 26), maxD = o.maxDepth === undefined ? 30 : o.maxDepth, maxS = o.maxStates || 8000, seen = new Set(), dyn = Ps.map(dynPart);
+  const fo = Ps.map((P, r) => o.skip ? Object.assign({}, o, { skip: a => o.skip(a, r, P) }) : o), fcs = Ps.map(() => new Map()), FF = (r, w) => { const k = JSON.stringify(w); let v = fcs[r].get(k); if(!v){ v = fields(Ps[r], w, fo[r]); fcs[r].set(k, v); } return v; };
+  const dynMemo = new Map(), ENT = cellOf(L.ENTRY), BCK = cellOf(L.BACK), buckets = [[{ r: o.part || 0, ws: o.worlds || L.worlds0(Ps, o.noShadow), seeds: [{ c: cellOf(o.from || Ps[o.part || 0].start), m: 0 }], d: 0, prev: null, via: null }]]; let count = 0, trapped = 0;
+  const done = (nd, last) => { let plan = null; if(o.plan){ const chain = []; for(let k = nd; k; k = k.prev) chain.push(k); chain.reverse(); plan = chain.map((k, i) => { const nx = chain[i + 1], go = nx ? (nx.via.a ? null : nx.via.go) : 'door', act = nx && nx.via.a ? nx.via.a : null;
+      if(dyn[k.r]) return { part: k.r, dyn: true, path: nx ? nx.via.dyn : last, act: null, go };
+      const Fk = FF(k.r, k.ws[k.r]), st = k.seeds.map(q => [q.c, q.m]), pth = pathBFS(Fk, st, nx ? c => c === nx.via.c : c => L.atDoor(X(c), Z(c)), LIM); return { part: k.r, path: pth ? pth.map(c => [X(c), Z(c)]) : null, act, go, hole: nx && nx.via.hole ? true : undefined }; }); }
+    return { ok: true, depth: nd.d, states: count, plan, trapped }; };
   for(let d = 0; d < buckets.length; d++){ const queue = buckets[d] || [];
-    for(let h = 0; h < queue.length; h++){ const nd = queue[h], r = nd.r, P = Ps[r], w = nd.ws[r], F = FF(r, w), R = reach(F, nd.seeds, LIM); let sig = 0, rest = 0; for(let c = 0; c < N; c++) if(R.m[c] === 0){ sig = (sig * 31 + c) >>> 0; rest++; }
-      const sd = nd.seeds[0], key = r + JSON.stringify(nd.ws) + '|' + (rest ? sig + ':' + rest : 's' + sd.c + ':' + sd.m); if(seen.has(key)) continue; seen.add(key); if(++count > maxS) return { ok: false, over: true, states: count };
+    for(let h = 0; h < queue.length; h++){ const nd = queue[h], r = nd.r, P = Ps[r], w = nd.ws[r], sd = nd.seeds[0];
+      if(dyn[r]){ const key = 'D' + r + JSON.stringify(nd.ws) + '|' + sd.c; if(seen.has(key)) continue; seen.add(key); if(++count > maxS) return { ok: false, over: true, states: count };
+        /* paieškos laike rezultatai kartojasi (ta pati kambario būsena ir ta pati pradžia) – įsimenami */
+        const wk = r + JSON.stringify(w) + '|' + sd.c, D = (goal, gk) => { const k = wk + gk; let v = dynMemo.get(k); if(!v){ v = solveDyn(null, { P, world: w, from: [X(sd.c), Z(sd.c)], goal, opt: o.opt, noShadow: o.noShadow, noLight: o.noLight, LIM: o.LIM, maxT: o.maxT || 1300, path: !!o.plan }); dynMemo.set(k, v); } return v; };
+        if(o.tube && o.tube[0] === r){ const q1 = D((x, z) => Math.hypot(x - o.tube[1], z - o.tube[2]) < 0.45, 'T'); if(q1.ok){ const q2 = solveDyn(null, { P, world: w, from: [o.tube[1], o.tube[2]], goal: L.atDoor, t0: q1.t, maxT: o.maxT || 1300 }); if(q2.ok && (r === n - 1 || o.tubeTest(nd.ws, r + 1, ENT))) return { ok: true, depth: nd.d, states: count }; } }
+        const q = D(L.atDoor, 'D'); if(q.ok){ if(r === n - 1){ if(o.tube) continue; return done(nd, q.path); } queue.push({ r: r + 1, ws: nd.ws, seeds: [{ c: ENT, m: 0 }], d, prev: nd, via: { go: r + 1, dyn: q.path } }); }
+        if(r > 0 && sd.c !== ENT){ const b = D(L.atBack, 'B'); if(b.ok) queue.push({ r: r - 1, ws: nd.ws, seeds: [{ c: BCK, m: 0 }], d, prev: nd, via: { go: r - 1, dyn: b.path } }); }
+        continue; }
+      const F = FF(r, w), R = reach(F, nd.seeds, LIM); let sig = 0, rest = 0; for(let c = 0; c < N; c++) if(R.m[c] === 0){ sig = (sig * 31 + c) >>> 0; rest++; }
+      const key = r + JSON.stringify(nd.ws) + '|' + (rest ? sig + ':' + rest : 's' + sd.c + ':' + sd.m); if(seen.has(key)) continue; seen.add(key); if(++count > maxS) return { ok: false, over: true, states: count };
       const g = goalOf(R, LIM);
-      if(r === 1 && g >= 0){ let plan = null; if(o.plan){ const chain = []; for(let k = nd; k; k = k.prev) chain.push(k); chain.reverse(); plan = chain.map((k, i) => { const Fk = FF(k.r, k.ws[k.r]), nx = chain[i + 1], st = k.seeds.map(q => [q.c, q.m]), pth = pathBFS(Fk, st, nx ? c => c === nx.via.c : c => L.atDoor(X(c), Z(c)), LIM); return { part: k.r, path: pth ? pth.map(c => [X(c), Z(c)]) : null, act: nx && nx.via.a ? nx.via.a : null, go: nx ? (nx.via.a ? null : nx.via.go) : 'door' }; }); }
-        return { ok: true, depth: nd.d, states: count, plan, trapped }; }
-      if(r === 0 && g >= 0) queue.push({ r: 1, ws: nd.ws, seeds: [{ c: ENT, m: R.m[g] }], d, prev: nd, via: { go: 1, c: g } });
-      if(r === 1){ let b = -1; for(let c = 0; c < N; c++) if(R.m[c] < LIM && L.atBack(X(c), Z(c)) && (b < 0 || R.m[c] < R.m[b])) b = c; if(b >= 0) queue.push({ r: 0, ws: nd.ws, seeds: [{ c: BCK, m: R.m[b] }], d, prev: nd, via: { go: 0, c: b } }); }
+      if(o.tube && o.tube[0] === r){ let tc = -1; for(let c = 0; c < N; c++) if(R.m[c] < LIM && Math.hypot(X(c) - o.tube[1], Z(c) - o.tube[2]) < 0.45 && (tc < 0 || R.m[c] < R.m[tc])) tc = c; if(tc >= 0 && o.tubeTest(nd.ws, r, tc)) return { ok: true, depth: nd.d, states: count }; }
+      if(g >= 0 && r === n - 1){ if(!o.tube) return done(nd, null); } else if(g >= 0){ queue.push({ r: r + 1, ws: nd.ws, seeds: [{ c: ENT, m: R.m[g] }], d, prev: nd, via: { go: r + 1, c: g } }); }
+      if(r > 0){ let b = -1; for(let c = 0; c < N; c++) if(R.m[c] < LIM && L.atBack(X(c), Z(c)) && (b < 0 || R.m[c] < R.m[b])) b = c; if(b >= 0) queue.push({ r: r - 1, ws: nd.ws, seeds: [{ c: BCK, m: R.m[b] }], d, prev: nd, via: { go: r - 1, c: b } }); }
+      if(F.far){ const best = new Map(); for(const q of F.far) if(R.m[q[0]] < LIM){ const b = best.get(q[1]); if(!b || R.m[q[0]] < R.m[b[0]]) best.set(q[1], q); } for(const q of best.values()) queue.push({ r: q[2], ws: nd.ws, seeds: [{ c: q[3], m: R.m[q[0]] }], d, prev: nd, via: { go: q[2], c: q[0], hole: true } }); }
       if(o.noAct || d >= maxD) continue; const acts = new Map();
-      for(let c = 0; c < N; c++){ if(!F.free[c] || R.m[c] >= LIM) continue; const a = L.action(P, w, X(c), Z(c)); if(!a || !a.ok || a.type === 'hole' || (o.skip && o.skip(a, r))) continue; if(!INSTANT[a.type] && F.lit[c]) continue;
-        const k = a.type + a.i + ',' + (a.dc || 0) + ',' + (a.dr || 0), b = acts.get(k), mm = R.m[c]; if(!b || mm < b.m) acts.set(k, { a, c, m: mm }); }
-      for(const v of acts.values()){ const nw = L.apply(P, w, v.a, 0), ws = nd.ws.slice(); ws[r] = nw; ws[1 - r] = L.applyFar(ws[1 - r], L.farOf(P, v.a)); if(P.gates.length && !FF(r, nw).free[v.c]) trapped++;
+      if(!F.acts){ F.acts = []; for(let c = 0; c < N; c++){ if(!F.free[c]) continue; const a = L.action(P, w, X(c), Z(c)); if(!a || !a.ok || a.type === 'hole' || (o.skip && o.skip(a, r, P))) continue; if(!INSTANT[a.type] && F.lit[c]) continue; F.acts.push([c, a, a.type + a.i + ',' + (a.dc || 0) + ',' + (a.dr || 0)]); } }
+      for(const [c, a, k] of F.acts){ if(R.m[c] >= LIM) continue; const b = acts.get(k), mm = R.m[c]; if(!b || mm < b.m) acts.set(k, { a, c, m: mm }); }
+      for(const v of acts.values()){ const ws = L.act(Ps, nd.ws, r, v.a, 0, o.noShadow); if((P.gates.length || P.fgates.length) && !FF(r, ws[r]).free[v.c]) trapped++;
         (buckets[d + 1] = buckets[d + 1] || []).push({ r, ws, seeds: [{ c: v.c, m: INSTANT[v.a.type] ? v.m : 0 }], d: d + 1, prev: nd, via: v }); } } }
   return { ok: false, states: count, trapped };
 }
+/* ar tūbelę galima paimti ir po to dar baigti kambarį (su atsarga): ieškoma būsenos, kurioje tūbelė pasiekiama ir iš kurios kambarys įveikiamas */
+function tubeOK(lv, part, x, z, B){ const memo = new Map(), test = (ws, r, c) => { const k = r + JSON.stringify(ws); if(!memo.has(k)) memo.set(k, solveChain(lv, Object.assign({}, B, { worlds: ws, part: r, from: [X(c), Z(c)] })).ok); return memo.get(k); }; return solveChain(lv, Object.assign({}, B, { tube: [part, x, z], tubeTest: test })).ok; }
+/* ar kambario su judančia lempa įėjimo vietos (iš apačios ir, jei yra kitas kambarys, iš viršaus) visada tamsios net be šešėlių – tada jose galima laukti tinkamo momento */
+function entryDark(P, w){ const LS = L.lampsOf(P, w), PT = periodOf(P), pts = [L.ENTRY].concat(P.part < P.n - 1 ? [L.BACK] : []); for(let s = 0; s < PT; s++){ const t = s * HT; for(const p of pts) for(const [dx, dz] of [[0, 0], [0.4, 0], [-0.4, 0], [0, -0.4 * Math.sign(p[1])]]) if(L.lit([], LS, L.onAt(P, w, p[0] + dx, p[1] + dz, t), p[0] + dx, p[1] + dz, t)) return false; } return true; }
 /* judančios lempos ar katinas: paieška laike (be veiksmų). mode: real | noshadow | nolight; grąžina trukmę arba -1; su path – ir kelią kas pustaktį */
 function solveDyn(lv, o = {}){
-  const P = L.parse(lv), w = L.world0(P), LIM = o.LIM || (o.opt ? 40 : 26), M = 41, W = 3, K = M * W, obs = L.obstacles(P, w), LS = L.lampsOf(P, w), free = freeMap(P, obs, o.opt ? 0.005 : PAD, LS), lf = o.opt ? litO : litC, lobs = o.noShadow ? [] : obs, maxT = o.maxT || 1100, layers = [], lits = [], bans = [];
+  const P = o.P || L.parse(lv), w = o.world || L.world0(P), LIM = o.LIM || (o.opt ? 40 : 26), M = 41, W = 3, K = M * W, obs = L.obstacles(P, w), LS = L.lampsOf(P, w), free = freeMap(P, obs, o.opt ? 0.005 : PAD, LS), lf = o.opt ? litO : litC, lobs = o.noShadow ? [] : obs, maxT = o.maxT || 1100, layers = [], lits = [], bans = [];
   let cur = new Uint8Array(N * K); cur[cellOf(o.from || P.start) * K] = 1; const goal = o.goal || L.atDoor, t0 = o.t0 || 0; let end = null, T = -1;
   for(let step = 0; step < maxT && !end; step++){ const t = t0 + (step + 1) * HT, nxt = new Uint8Array(N * K), litM = new Int8Array(N).fill(-1), cat = P.cat ? L.catPos(P.cat, t) : null, ob2 = cat ? L.withCat(lobs, P.cat, t) : lobs; let any = false;
     const sees = (x, z) => L.catSees(obs, P.cat, cat, x, z), gz = c => { const x = X(c), z = Z(c), a = sees(x - MG, z - MG), b = sees(x + MG, z - MG), d = sees(x - MG, z + MG), e = sees(x + MG, z + MG); return o.opt ? a && b && d && e : a || b || d || e; };
@@ -164,13 +185,13 @@ function solveTime(lv, o = {}){
   res.path = path; res.acts = acts; res.finalW = worlds[nW[end]].w; return res;
 }
 /* kambarys be nurodyto daikto (spąstų patikrai): sūris išimamas iš žemėlapio, kiti daiktai – iš sąrašų */
-function without(lv, t, i){ const v = JSON.parse(JSON.stringify(lv)); if(t === 'cheese'){ let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === 'S' && k++ === i ? '.' : ch).join('')); } else if(t === 'push' || t === 'roll'){ const C = t === 'push' ? 'B' : 'W'; let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === C && k++ === i ? '.' : ch).join('')); } else v[t === 'rope' ? 'ropes' : t === 'cable' ? 'cables' : t === 'drop' ? 'drops' : t === 'hole' ? 'holes' : t + 'es'].splice(i, 1); return v; }
-function map(lv, times, w){ const P = L.parse(lv); w = w || L.world0(P); const obs0 = L.obstacles(P, w), LS = L.lampsOf(P, w);
+function without(lv, t, i){ const v = JSON.parse(JSON.stringify(lv)); if(t === 'thru'){ v.thru = false; return v; } if(t === 'cheese'){ let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === 'S' && k++ === i ? '.' : ch).join('')); } else if(t === 'push' || t === 'roll'){ const C = t === 'push' ? 'B' : 'W'; let k = 0; v.map = v.map.map(r => r.split('').map(ch => ch === C && k++ === i ? '.' : ch).join('')); } else v[t === 'rope' ? 'ropes' : t === 'cable' ? 'cables' : t === 'drop' ? 'drops' : t === 'hole' ? 'holes' : t + 'es'].splice(i, 1); return v; }
+function map(lv, times, w, P0){ const P = P0 || L.parse(lv); w = w || L.world0(P); const obs0 = L.obstacles(P, w), LS = L.lampsOf(P, w);
   const one = t => { const obs = L.withCat(obs0, P.cat, t), rows = []; for(let j = 0; j < NZ; j += 2){ let s = ''; for(let i = 0; i < NX; i++){ const x = gx(i), z = gz(j); let ch = L.solid(obs, [], x, z, 0.01) ? '#' : L.lit(obs, LS, L.onAt(P, w, x, z, null), x, z, t) ? '.' : ' ';
-      for(const o of obs) if(Math.abs(o[1] - x) < 0.3 && Math.abs(o[2] - z) < 0.3 && ch === '#') ch = o[6] === 'B' ? 'B' : o[6] === 'S' ? 'S' : o[6] === '=' ? '=' : o[6] === 'cat' ? 'C' : o[6] === 'X' ? 'X' : o[6] === 'G' ? 'G' : o[6] === 'W' ? 'W' : '#';
-      if(P.tubes.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.2)) ch = 'T'; if(Math.hypot(P.start[0] - x, P.start[1] - z) < 0.2) ch = 'M'; for(const l of LS) if(Math.hypot(l.x - x, l.z - z) < 0.2) ch = 'L'; for(const g of P.gates) if(Math.hypot(L.cx(g[0]) - x, L.cz(g[1]) - z) < 0.2) ch = 'j'; for(const h of P.holes) for(const e of [0, 2]) if(Math.hypot(L.cx(h[e]) - x, L.cz(h[e + 1]) - z) < 0.2) ch = 'o'; for(const q of P.drops) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'd';
+      for(const o of obs) if(Math.abs(o[1] - x) < 0.3 && Math.abs(o[2] - z) < 0.3 && ch === '#') ch = o[6] === 'B' ? 'B' : o[6] === 'S' ? 'S' : o[6] === '=' ? '=' : o[6] === 'cat' ? 'C' : o[6] === 'X' ? 'X' : o[6] === 'G' ? 'G' : o[6] === 'W' ? 'W' : o[6] === '+' ? '+' : '#';
+      if(P.tubes.some(q => Math.hypot(q[0] - x, q[1] - z) < 0.2)) ch = 'T'; if(Math.hypot(P.start[0] - x, P.start[1] - z) < 0.2) ch = 'M'; for(const l of LS) if(Math.hypot(l.x - x, l.z - z) < 0.2) ch = 'L'; for(const g of P.gates) if(Math.hypot(L.cx(g[0]) - x, L.cz(g[1]) - z) < 0.2) ch = 'j'; for(const h of P.holes) for(const e of h.length > 4 ? [0] : [0, 2]) if(Math.hypot(L.cx(h[e]) - x, L.cz(h[e + 1]) - z) < 0.2) ch = 'o'; for(const q of P.fsacks) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2 && ch !== '#') ch = 's'; for(const q of P.drops) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'd';
       for(const q of P.ropes) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'r'; for(const q of P.cables) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'k'; for(const q of P.switches) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2) ch = 'p'; for(const q of P.buttons) if(Math.hypot(L.cx(q[0]) - x, L.cz(q[1]) - z) < 0.2 && ch !== 'B') ch = 'm'; s += ch; } rows.push('|' + s + '|'); } return rows; };
   const ms = (times || [0]).map(one); return ms[0].map((r, k) => ms.map(m => m[k]).join('  ')).join('\n'); }
 /* ar pradžios vieta visada saugi (nei lempos, nei katino žvilgsnio) */
 function startSafe(lv){ const P = L.parse(lv), w = L.world0(P), obs = L.obstacles(P, w), LS = L.lampsOf(P, w), dyn = isDyn(P); for(let t = 0; t < (dyn ? 60 : 0.1); t += 0.15){ const cat = P.cat ? L.catPos(P.cat, t) : null, ob2 = L.withCat(obs, P.cat, t); for(const [dx, dz] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]){ const x = P.start[0] + dx, z = P.start[1] + dz; if(Math.abs(x) > 4.2 || Math.abs(z) > 7.2) continue; if(L.lit(ob2, LS, L.onAt(P, w, x, z, dyn ? t : null), x, z, t) || (cat && L.catSees(obs, P.cat, cat, x, z))) return false; } } return true; }
-module.exports = { L, without, solveDouble, freeMap, litC, litO, solveTime, periodOf, speedFor, isTimeAct, startSafe, blinkLIM, pathBFS, reachT, solveStatic, solveDyn, fields, reach, goalOf, map, isDyn, cellOf, X, Z, N, NX, NZ, HT, gx, gz };
+module.exports = { L, without, solveChain, tubeOK, holeKey, dynPart, entryDark, freeMap, litC, litO, solveTime, periodOf, speedFor, isTimeAct, startSafe, blinkLIM, pathBFS, reachT, solveStatic, solveDyn, fields, reach, goalOf, map, isDyn, cellOf, X, Z, N, NX, NZ, HT, gx, gz };

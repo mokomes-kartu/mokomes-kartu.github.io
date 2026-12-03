@@ -87,7 +87,7 @@ module.exports = [
     "M...X...."],
     lamps: [{ x: 0, z: -4, h: 3.4, a: 0, reach: 0.01, cone: 1.05, hang: true }, { x: 0, z: -2, h: 1.0, a: -Math.PI / 2, reach: 3, cone: 0.3 }], buttons: [[6, 11, [0]]],
     holes: [[0, 10, 6, 6], [8, 8, 8, 4]], ropes: [[0, 5, 4, 4]], early: [["cheese", 0]] },
-  /* 4-5 Dvigubas kambarys (nauja: du kambariai, pro duris galima eiti pirmyn ir atgal; lempų numeriai nuo 100 – kito kambario lempos).
+  /* 4-5 Dvigubas kambarys (nauja: du kambariai, pro duris galima eiti pirmyn ir atgal; lempų numeriai 100 × (kambario nr. + 1) + lempos nr. – kito kambario lempos: 200 – antrojo kambario lempa 0, 101 – pirmojo lempa 1).
      Pirmas: duris šviečia kabanti lempa a0 (jungiklis ją išjungia, bet kartu įjungia antrojo kambario lempą b0); a0 virvės kuoliuką šviečia lempa a1, jos kabelis – antrame kambaryje.
      Antras: vartų jutiklį uždengtų nukritęs maišas, bet jo virvės kuoliuką šviečia b0. Sprendimas: jungiklis → į antrą → kabelis → atgal → a0 virvė (nuleista ji durų nebešviečia) →
      jungiklis (b0 užgęsta) → į antrą → maišo virvė → durys. */
@@ -108,7 +108,7 @@ module.exports = [
     "#O.......",
     "....M...."],
     lamps: [{ x: 0, z: -0.6, h: 3.4, a: -Math.PI / 2, reach: 3.4, cone: 0.47, hang: true }, { x: 3, z: 3, h: 2.2, a: 0, reach: 0.01, cone: 0.6, hang: true }],
-    switches: [[1, 10, [0, 100]]], drops: [[7, 10, 0, 1.2]],
+    switches: [[1, 10, [0, 200]]], drops: [[7, 10, 0, 1.2]],
     up: { map: [
       "...X.X...",
       "...X.X...",
