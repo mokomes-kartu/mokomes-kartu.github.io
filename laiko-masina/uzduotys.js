@@ -1,5 +1,5 @@
 /* Laiko mašina – užduočių generatorius (veikia ir naršyklėje, ir node).
-   window.LM_UZD = { tipai, marsrutai, sudaryti(marsrutas, n, seen, rnd, o), ... }
+   window.LM_UZD = { tipai, marsrutai, sudaryti(marsrutas, n, seen, rnd, o), audra(marsrutas, seen, rnd, sutikti, o), ... }
    Užduotis: { tip, key, ev: [visų joje minimų įvykių id], pag: pagrindinio įvykio id (scena, faktas), ep, q, nur,
                ivestis: "metai" | "amzius" | "skaicius" | "pasirink" | "eile", ats, var: [{ t, id, at }], pa, f, rink: [id] } */
 (function(){
@@ -145,6 +145,26 @@ function sudaryti(mid, n, seen, rnd, o){
   return out;
 }
 
-W.LM_UZD = { tipai: TIPAI, marsrutai: MARSRUTAI, epochos: EPOCHOS, KARTU_N: KARTU_N, KARTU_TOLI: KARTU_TOLI, sudaryti, ivykiai, visi(){ paruosk(); return E; }, pagal(id){ paruosk(); return PAGAL[id]; }, valdovai(){ paruosk(); return VALD; },
+/* ---------- Laiko audra: 5 maršruto įvykiai, kuriuos reikia sudėti nuo seniausio iki naujausio ----------
+   audra(marsrutas, seen, rnd, sutikti, o) → { ev: [id], var: [{ t, id, at, y }] (sumaišyta), ats: [kortelių indeksai chronologine tvarka], pa }
+   Pirmenybė – šioje kelionėje sutiktiems (sutikti: id sąrašas) ir sv 1–2 įvykiams; bet kurių dviejų įvykių metai skiriasi bent AUDRA_TARPAS metų;
+   „Visa istorija“ – visi penki iš skirtingų epochų; o.be – ankstesnės audros įvykiai (kartojant audrą parenkami kiti). */
+const AUDRA_N = 5, AUDRA_TARPAS = 5;
+function audra(mid, seen, rnd, sutikti, o){
+  paruosk(); o = o || {}; seen = seen || {}; rnd = rnd || Math.random;
+  const pool = ivykiai(mid), visa = marsrutas(mid).ep.length > 6, met = {}, be = {}; (sutikti || []).forEach(id => { met[id] = 1; }); (o.be || []).forEach(id => { be[id] = 1; });
+  const sunkus = pool.filter(e => seen[e.id]).length / Math.max(1, pool.length) >= 0.6;
+  const metK = Math.max(8, pool.length / 6), svoris = e => (met[e.id] ? metK : 1) * (e.sv === 1 ? 3 : e.sv === 2 ? 2 : sunkus ? 0.5 : 0.03) * (be[e.id] ? 0.05 : 1);
+  const tinka = (e, s) => s.every(x => x.id !== e.id && Math.abs(x.y - e.y) >= AUDRA_TARPAS && x.pav !== e.pav && (!visa || x.ep !== e.ep));
+  let s = null;
+  for(let b = 0; b < 80 && !s; b++){ const r = [];
+    while(r.length < AUDRA_N){ const k = pool.filter(e => (b >= 60 || sunkus || e.sv <= 2 || met[e.id]) && tinka(e, r));   /* sv 3 – tik sutikti kelionėje arba kai maršrutas jau pažįstamas */ if(!k.length) break; let viso = 0; const w = k.map(e => { const v = svoris(e); viso += v; return v; }); let x = rnd() * viso, i = 0; while(i < k.length - 1 && (x -= w[i]) >= 0) i++; r.push(k[i]); }
+    if(r.length === AUDRA_N) s = r; }
+  if(!s){ /* atsarginis kelias: iš eilės nuo seniausio, kas AUDRA_TARPAS metų */ const r = []; pool.forEach(e => { if(r.length < AUDRA_N && tinka(e, r)) r.push(e); }); if(r.length < AUDRA_N) return null; s = r; }
+  const tv = s.slice().sort((a, b) => a.y - b.y); let v = s.slice(); for(let i = v.length - 1; i > 0; i--){ const j = Math.floor(rnd() * (i + 1)), t = v[i]; v[i] = v[j]; v[j] = t; } if(v.every((x, i) => x === tv[i])) v.reverse();
+  return { ev: tv.map(x => x.id), var: v.map(x => ({ t: x.pav, id: x.id, at: metaiT(x.y), y: x.y })), ats: tv.map(x => v.indexOf(x)), pa: fmt(T().pa.eile, { s: tv.map(ivT).join(" → ") }).replace(/\.\.+/g, ".") };
+}
+
+W.LM_UZD = { tipai: TIPAI, marsrutai: MARSRUTAI, epochos: EPOCHOS, KARTU_N: KARTU_N, KARTU_TOLI: KARTU_TOLI, AUDRA_N: AUDRA_N, AUDRA_TARPAS: AUDRA_TARPAS, sudaryti, audra, ivykiai, visi(){ paruosk(); return E; }, pagal(id){ paruosk(); return PAGAL[id]; }, valdovai(){ paruosk(); return VALD; },
   romen, amzius, metaiT, amziusT, metuZodis, epochaMetams, artimiausias, valdovaiMetais, valdovasTikras, turiPrKr, fmt };
 })();

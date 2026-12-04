@@ -2,9 +2,21 @@
 window.MK_T = {
   title: "Laiko mašina",
   h1: "Laiko <em>mašina</em>",
-  lead: "Keleiviai nori patekti į svarbiausius istorijos įvykius. Nustatyk metus, spausk „Šuolis!“ – ir iš knygos iškils to laiko pasaulis.",
+  lead: "Laiko vagis išplėšė Didžiosios istorijos knygos puslapius! Vežk keleivius į teisingus metus, susigrąžink puslapius ir nuramink Laiko audrą.",
   note: "Telefone: bakstelėk ▲ ▼ arba brauk per skaitmenis. Kompiuteryje: rinkis skaitmenis klaviatūra, rodyklėmis keisk, Enter – šuolis.",
-  marsrutai: "Maršrutai", kolekcija: "Laiko knyga", teorija: "Laiko juosta", uzrakinta: "Atrakins ankstesnio maršruto žvaigždutė",
+  marsrutai: "Knygos skyriai", kolekcija: "Laiko knyga", teorija: "Laiko juosta", uzrakinta: "Atsivers, kai atkursi ankstesnį skyrių",
+  /* ---------- misija: Laiko vagis ir knygos skyriai ---------- */
+  mis: {
+    tikslas: "Atkurta skyrių: {a} iš {b}", vagisLaisvas: "Laiko vagis dar laisvėje!", vagisSugautas: "Laiko vagis sugautas – knyga vėl sveika!",
+    skyrius: "{n} skyrius", isplesta: "Išplėšta puslapių: {n}", atkurtas: "✓ Atkurtas",
+    kolSk: "Atkurta knygos skyrių: <b>{a}</b> iš <b>{b}</b>. Skyrius atkuriamas, kai kelionės gale nuramini Laiko audrą.", kolNe: "išplėštas",
+    istorija: "Istorija", toliau: "Toliau", pradeti: "Pradėti", praleisti: "Praleisti",
+    ist: [
+      { z: "DRYKST!", t: "Naktį į Didžiąją istorijos knygą įsmuko Laiko vagis. Drykst, drykst – ir iš visų šešių skyrių išplėšė puslapius!" },
+      { z: "CHA CHA CHA!", t: "„Be puslapių niekas nebežinos, kas kada įvyko!“ – nusikvatojo vagis, sukėlė Laiko audrą ir nuskrido." },
+      { z: "PIRMYN!", t: "Tu – laiko pilotas. Vežk keleivius į teisingus metus, susigrąžink puslapius ir nuramink audrą. Atkurk visus 6 skyrius!" }
+    ]
+  },
   statIvykiai: "Įvykiai knygoje", statZv: "Žvaigždutės", statRangas: "Rangas",
   kelione: "{n} keleiviai", ivykiu: "Įvykių: {n}",
   m: {
@@ -57,14 +69,31 @@ window.MK_T = {
     valde: "{y} Lietuvą valdė {v}.", vadovavo: "{y} Lietuvai vadovavo {v}.",
     dar: "Bandyti dar kartą", liko: "Liko šuolių: {n}",
     nepavyko: "Kuras baigėsi…", teisAts: "Teisingas atsakymas: {a}.", autopilotas: "Į vietą nuvežė autopilotas.",
-    faktas: "Ar žinai?", toliau: "Toliau", pabaiga: "Baigti kelionę",
+    faktas: "Ar žinai?", toliau: "Toliau", pabaiga: "Toliau", puslapiai: "Puslapiai: {a} / {b}",
     skirtMaz: "Per mažai – praėjo daugiau metų.", skirtDaug: "Per daug – praėjo mažiau metų.", skirtUz: "Užuomina: {a}.",
     varNe: "Ne: {t} – {at}", varNe0: "Ne. Pabandyk dar kartą.", eileNe: "Savo vietose: {n} iš {k}. Pataisyk kitus.", eileRink: "Pasirinkta: {n} iš {k}",
     nulis: "Nulinių metų nėra – nustatyk bent 1.",
     capNe: "Čia ne tas įvykis…", capAmz: "Čia ne tas amžius…",
-    rezTit: ["Bandyk dar kartą", "Gera kelionė!", "Puiki kelionė!", "Tobulas pilotas!"],
-    rezT: "Taškai: <b>{t} iš {n}</b> · Nauji įvykiai knygoje: <b>{k}</b>", rezRang: "Naujas rangas: <b>{r}</b>!", rez0: "Vienai žvaigždutei reikia bent {n} taškų. Peržiūrėk „Laiko juostą“ ir skrisk dar kartą.",
-    kitas: "Kitas maršrutas →", visi: "Visi maršrutai",
+    rezTit: ["", "Skyrius atkurtas!", "Puiki kelionė!", "Tobula kelionė!"],
+    rezT: "Grąžinta puslapių: <b>{p} iš {m}</b> · Taškai: <b>{t} iš {n}</b> · Nauji įvykiai knygoje: <b>{k}</b>", rezRang: "Naujas rangas: <b>{r}</b>!",
+    rezZv: ["", "Dviem žvaigždutėms reikia bent {n} taškų.", "Trims žvaigždutėms reikia bent {n} taškų."],
+    rezKnyga: "Laiko vagis sugautas, visi šeši skyriai vėl savo vietose. Tu – tikras laiko pilotas!",
+    kitas: "Kitas skyrius →", visi: "Visi skyriai",
+    /* Laiko audra */
+    aud: {
+      vardas: "Laiko vagis", pav: "Laiko audra!",
+      erzina: ["Cha cha! Šitų puslapių neatgausi!", "Sukis, audra, sukis! Nespėsi!", "Kas buvo pirmiau? Nežinai, nežinai!", "Mano audra viską sumaišė. Pabandyk išpainioti!"],
+      nur: "Bakstelėk įvykius nuo seniausio. Klaida: −{n} s.",
+      bauda: "−{n} s", sek: "{n} s",
+      juokiasi: ["Cha cha! Ne tas!", "Pro šalį!", "Oi, kaip nepataikei!"],
+      laim: ["Ajajai, mano audra! Dar susitiksim, pilote!", "Nesąžininga – tu per daug žinai! Sprunku!", "Brr, vėl tie teisingi metai… Dingstu!", "Šį kartą tau pasisekė. Bet liko dar skyrių!"],
+      sugautas: "Ne, tik ne narvas! Gerai jau, gerai – daugiau nebeplėšysiu…",
+      pral: ["Cha cha cha! Puslapiai vėl mano!", "Per lėtai, pilote! Iki kito karto!", "Audra stipresnė už tave. Ate!"],
+      atkT: "Skyrius atkurtas!", atkP: "Audra nurimo – visi skyriaus „{s}“ puslapiai grįžo į knygą.",
+      knygaT: "Knyga atkurta!", knygaP: "Paskutinė audra nurimo. Visi šeši skyriai vėl sveiki, o Laiko vagis tupi narve!", knygaS: "Didžioji istorijos knyga",
+      pralT: "Audra nusinešė puslapius!", pralP: "Laikas baigėsi. Teisinga eilė:", pralP2: "Skyrius liko neatkurtas – leiskis į naują kelionę ir pabandyk dar kartą.",
+      darAudra: "Bandyti audrą dar kartą", nauja: "Nauja kelionė"
+    },
     klav: "Klavišai: skaitmenys, rodyklės, Enter"
   },
   /* ---------- Laiko knyga ---------- */
