@@ -12,7 +12,10 @@ const ROOMS = []; K.floors.forEach((f, fi) => f.rooms.forEach((lv, ri) => ROOMS.
 const prog = () => MK.get(CKEY, {}).rooms || {};
 function saveRoom(id, stars){ const C = Object.assign({ seen: [] }, MK.get(CKEY, {})); C.rooms = C.rooms || {}; if(!(C.rooms[id] >= stars)) C.rooms[id] = stars; MK.set(CKEY, C);
   const done = ROOMS.filter(r => C.rooms[r.id]).length, all3 = ROOMS.every(r => C.rooms[r.id] === 3), s = all3 ? 3 : done >= ROOMS.length ? 2 : done >= 5 ? 1 : 0; if(s) MK.best(GAME, "slepynes", s); }
-const open = (R, P) => R.ri === 0 || !!P[ROOMS[ROOMS.indexOf(R) - 1].id];
+/* kambariai atrakinami iš eilės nuo 1 aukšto 1 kambario: atviras pirmas kambarys, jau įveiktas arba tas, prieš kurį esantis įveiktas (ir per aukštų ribą) */
+const open = (R, P) => { const i = ROOMS.indexOf(R); return i === 0 || !!P[R.id] || !!P[ROOMS[i - 1].id]; };
+/* bandomieji kambariai (b-1…b-4) išimti 2026-12-04: juose uždirbti pinigėliai vieną kartą perkeliami į papildomas pajamas, kad likutis nesumažėtų */
+function migrateB(){ const S = nst(); if(S.migB) return; const add = NM.earned([{ id: "b", n: 4 }], prog(), { prem: { b: (S.prem || {}).b || 0 } }); S.migB = 1; S.extra = (S.extra || 0) + add; nsave(S); }
 
 const DZ = RL * 2 + 0.4, LTOP = 5.6;   /* kelių kambarių iš eilės poslinkis (kiekvienas kitas – toliau į šiaurę); aukštis, kuriame kabo lempų ir maišų virvės */
 const FARC = [0xe5484d, 0x3b82f6, 0xf7c948, 0x4dff8a];   /* virvių į kitą kambarį spalvos: kuoliukas ir jo maišas – tos pačios spalvos */
@@ -276,7 +279,7 @@ function settle(){ st.mfs.forEach((o, i) => { if(st.w.fs[i] && !o.fall){ o.fall 
 function goPart(k, pos){ const from = st.pi, gx = st.x, gz = st.z + st.offZ; usePart(k); const p = pos || (k > from ? L.ENTRY : L.BACK); st.x = p[0]; st.z = p[1]; st.obs = L.obstacles(st.P, st.w); st.lamps = L.lampsOf(st.P, st.w); st.on = L.onAt(st.P, st.w, st.x, st.z, st.t); st.onKey = st.on.join(); partLights(); syncGates(true); settle(); unstuck();
   st.hop = pos ? null : { dx: gx - st.x, dz: gz - (st.z + st.offZ), t: 0 }; st.slide = { from: camZ, to: st.offZ, t: 0 }; st.gn = null; ring.visible = false; st.actKey = "?"; st.safe = Math.max(st.safe, pos ? 0.5 : 0.3); MK.sfx.whoosh();
   if(!st.seenP[k]){ st.seenP[k] = true; const t2 = X.tips[st.R.id + "abc"[k]]; if(t2){ say(t2, "new"); st.msgT = 6; } } }
-function start(){ init(); pose(); dress(); homeInit(); if(nst().hero) showHome(); else showHero(); }
+function start(){ migrateB(); init(); pose(); dress(); homeInit(); if(nst().hero) showHome(); else showHero(); }
 function stop(){ stopDance(); st = null; picking = false; keys.clear(); joy = null; if(joyEl){ joyEl.remove(); joyEl = null; } }
 function back(){ if(picking && hv.mode !== "home" && hv.mode !== "hero" && nst().hero){ showHome(); return true; } if(picking || !st) return false; $("ov").innerHTML = ""; showPicker(); return true; }
 function hud(){ const R = st.R, n = st.nTubes; $("hR").innerHTML = `<small>${X.floor[K.floors[R.fi].id].name}</small>${X.room(R.ri + 1)}`; $("hT").textContent = X.tubes(st.got, n); $("hT").hidden = !n; const h = Math.max(0, 3 - st.fails); $("hH").textContent = "♥".repeat(h) + "♡".repeat(3 - h); }

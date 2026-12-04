@@ -25,7 +25,8 @@ function verify(lv, name){ if(lv.up) return verifyDouble(lv, name); const P = L.
     if(name[0] === '4'){ const cf = S.solveStatic(lv, { LIM: 16, maxStates: 8000, maxDepth: 30 }), nsa = S.solveStatic(lv, { noShadow: true, opt: true, maxStates: 8000, maxDepth: 30 }), ro = S.solveStatic(lv, { opt: true, maxStates: 8000, maxDepth: 30 }), trap = (r.trapped || 0) + (ro.trapped || 0); info += ', patogiai ' + (cf.ok ? 'taip' : 'NE') + (nsa.ok ? ', BE ŠEŠĖLIŲ SU VEIKSMAIS ĮVEIKIAMAS' : '') + (trap ? ', UŽSPAUDIMAS VARTUOSE' : ''); if(!cf.ok || nsa.ok || trap) ok = false; } }
   if(!safe){ ok = false; info += ', PRADŽIA NESAUGI'; }
   console.log((ok ? 'OK  ' : 'BLOGAI ') + name + ' – ' + info + ' – tūbelių ' + P.tubes.length); return ok; }
-const floors = [['1', F1.map(get)], ['2', F2.map(get)], ['3', H3], ['4', H4], ['b', H]]; let all = true;
+/* bandomieji kambariai (hand.js) į žaidimą nebeįtraukiami nuo 2026-12-04 */
+const floors = [['1', F1.map(get)], ['2', F2.map(get)], ['3', H3], ['4', H4]]; let all = true;
 /* QUICK=1 – tik perrašyti failą be patikros (kambarių išvaizdai derinti); ONLY=4 – tikrinti tik nurodytą aukštą */
 for(const [id, rooms] of floors) rooms.forEach((lv, i) => { if(process.env.QUICK || (process.env.ONLY && process.env.ONLY !== id)) return; if(!verify(lv, id + '-' + (i + 1))) all = false; });
 const out = '/* Šešėlių slėpynės – kambariai. Ženklų reikšmės aprašytos faile slepynes-logika.js.\n   Kiekvienas kambarys patikrintas programa: įveikiamas paliekant atsargą, o be daiktų šešėlių (ar be veiksmų – stūmimo, graužimo) durų pasiekti neįmanoma. */\nwindow.MK_SLK = { floors: [\n' +
