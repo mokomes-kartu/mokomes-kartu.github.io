@@ -39,44 +39,53 @@ module.exports = [
       ".........",
       "........."],
       lamps: [{ x: 4, z: -4, h: 1.6, a: PI, reach: 6, cone: 0.4 }], cables: [[1, 10, 100]] } },
-  /* 4-7 Urvelis į kitą kambarį. Antras kambarys: išėjimo duris šviečia lempa b0; jos perjungiklis – užtvertoje kairėje dalyje, į kurią veda tik urvelis iš pirmo kambario
-     (iš kišenės pietryčiuose). Perjungiklis kartu įjungia pirmo kambario lempą a0, kuri šviečia į kišenės koridorių – grįžus pro urvelį iš kišenės nebeišeisi,
-     nebent prieš tai priešais a0 pastatyta dėžė. */
+  /* 4-7 Tunelis, apšviestas iš abiejų galų (urvelis į kitą kambarį; du perjungikliai – po vieną kiekviename kambaryje: kiekvienas vieną lempą išjungia, o kitame kambaryje kitą įjungia).
+     Pirmas kambarys: urvelis – nišoje vielos tunelio gale (11 eilutė; į tunelį įeinama tik iš vakarų). Į tunelį iš vakarų šviečia lempa a0 (dega), iš rytų – a1 (nedega).
+     Duris šviečia aukštai kabanti lempa a2 (šešėliu jos neuždengsi); jos perjungiklis S1 – kairėje. Antras kambarys: išėjimo duris šviečia b0; jos perjungiklis S2 – aptvertoje kairėje dalyje,
+     į kurią veda tik urvelis. S2 išjungia b0, bet įjungia a1 – grįžus pro urvelį tunelis šviečiamas iš kito galo, o dėžė viena. S1 išjungia a2, bet įjungia b1, šviečiančią į aptvertą dalį
+     (kelią nuo urvelio iki S2) – todėl S1 galima spausti tik po S2.
+     Sprendimas (7 veiksmai): ratą nuo grotelių paridenti žemyn (sustoja prie suolo ties tunelio anga), tada iš kairės – į dešinę: jis nurieda per visą tunelį ir sustoja priešais a1;
+     dėžę nustumti priešais a0 (3 kartus žemyn). Urvelis → S2 → urvelis atgal → S1 → durys → antro kambario durys.
+     Klaidos (visos pataisomos): 1) uždengti tik degančią a0 (dėže) ir lįsti – grįžus šviečia a1; reikia vėl perjungti S2, grįžti ir pasiruošti. 2) dėžę pastatyti priešais a0 anksčiau,
+     nei ratas nuridentas per tunelį – tada nebėra kur atsistoti ratui paridenti; dėžę reikia stumtelėti toliau žemyn ir, paridenus ratą, iš apačios grąžinti.
+     3) S1 paspausti pirmą – b1 apšviečia kelią iki S2; S1 reikia perjungti atgal. Aklavietės – tik dėžę įstūmus į kampą ar prie sienos.
+     Grotelės virš rato ir suolas šalia – kad ratą būtų galima ridenti tik žemyn (kitaip jis nuriedėtų prie sienos ir kambarį tektų pradėti iš naujo). */
   { map: [
     "...X.X...",
     "...X.X...",
+    "...X.X...",
+    "........T",
     ".........",
+    "..g......",
+    ".=W......",
     ".........",
+    ".B.......",
     ".........",
+    "...+++++.",
     ".........",
-    ".........",
-    ".........",
-    "..B......",
-    "......XXX",
-    "......X..",
-    ".........",
-    "......=..",
-    "......X.T",
-    "M.....X.."],
-    lamps: [{ x: -4, z: 4, h: 1.6, a: 0, reach: 6, cone: 0.4, off: true }],
-    holes: [[8, 10, 0, 12, 1]],
+    "..=+++.++",
+    ".....+++.",
+    "M........"],
+    lamps: [{ x: -4, z: 4, h: 1.5, a: 0, reach: 6, cone: 0.2 }, { x: 4, z: 4, h: 1.5, a: PI, reach: 6, cone: 0.2, off: true },
+      { x: 0, z: -4.5, h: 3.4, a: 0, reach: 0.01, cone: 0.6, hang: true }],
+    switches: [[0, 4, [2, 201]]], holes: [[6, 12, 0, 13, 1]],
     up: { map: [
       "...X.X...",
       "...X.X...",
       ".........",
       ".........",
       ".........",
-      "XXX......",
-      "T.X......",
-      "..X......",
-      "..X......",
-      "..X......",
-      "..X......",
-      "..X......",
-      "..X......",
-      "..X......",
-      "..X......"],
-      lamps: [{ x: 0, z: 0, h: 1.6, a: -PI / 2, reach: 6, cone: 0.4 }], switches: [[1, 8, [0, 100]]] } },
+      "+++......",
+      "T.+......",
+      "..+......",
+      "..+......",
+      "..+......",
+      "..+......",
+      "..+......",
+      "..+......",
+      "..+......",
+      "..+......"],
+      lamps: [{ x: 0, z: 0, h: 1.6, a: -PI / 2, reach: 6, cone: 0.4 }, { x: 1, z: 2, h: 1.6, a: PI, reach: 5, cone: 0.55, off: true }], switches: [[1, 6, [0, 101]]] } },
   /* 4-8 Prožektorius grįžta (nauja: virvė į kitą kambarį – kuoliukas čia, maišas nukrenta ten; spalva ta pati). Antras kambarys: rytuose – platus šluojantis prožektorius,
      vidurį jis šviečia visą laiką, pakraščius – pakaitomis. Aplink aptvarą (vielos tvorelė šviesos neužstoja) eina takas palei vakarinę sieną. Du maišai kabo priešais
      prožektorių – nukritę jie meta šešėlį ant tako; trečias kabo virš paties tako ir jį užtvertų (spąstai). Pirmas kambarys: reikalingų maišų kuoliukus šviečia lempa –
