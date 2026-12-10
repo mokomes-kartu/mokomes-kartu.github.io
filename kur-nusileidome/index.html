@@ -73,6 +73,7 @@ h2{margin:18px 0 8px;font:900 19px/1.2 var(--kid);text-transform:uppercase;lette
 .it{display:flex;justify-content:center;gap:7px;margin-bottom:12px}.it i{width:11px;height:11px;border-radius:50%;background:#e2d3b4}.it i.on{background:var(--acc);transform:scale(1.25)}
 .ib{display:grid;grid-template-columns:auto 1fr;gap:10px}.ib .mk-btn{min-height:50px;font-size:18px}
 .ik h3{margin:2px 0 10px;font:900 22px/1.1 var(--kid)}.ik ol{margin:0 0 12px;padding:0;list-style:none;counter-reset:k;display:grid;gap:7px}.ik ol li{position:relative;padding:8px 10px 8px 42px;border-radius:14px;background:#fff6e6;box-shadow:inset 0 0 0 2px #f0dfc0;font:600 14px/1.4 var(--body);counter-increment:k}
+.ik.zk{display:flex;flex-direction:column;max-height:calc(100dvh - 24px)}#zinD{overflow:auto;min-height:0;flex:1;margin:0 -4px 12px;padding:0 4px}#zinD h4{margin:12px 0 6px;font:900 17px/1.2 var(--kid);color:#b4500c}#zinD h4:first-child{margin-top:0}#zinD p{margin:0 0 7px;padding:8px 10px;border-radius:14px;background:#fff6e6;box-shadow:inset 0 0 0 2px #f0dfc0;font:600 14px/1.45 var(--body)}
 .ik ol li::before{content:counter(k);position:absolute;left:9px;top:8px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font:900 13px/24px var(--kid);text-align:center}.ik>.mk-btn{width:100%;min-height:50px;font-size:18px}
 /* ---------- žaidimo sluoksnis ---------- */
 #zaid{position:fixed;inset:0;z-index:20;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;--ph:min(52dvh,440px);background:#bfe6f7}
@@ -212,7 +213,7 @@ h2{margin:18px 0 8px;font:900 19px/1.2 var(--kid);text-transform:uppercase;lette
     <div class="stat" id="stat"></div>
     <h2 id="t4"></h2>
     <div class="ms" id="ms"></div>
-    <div class="mygt"><button type="button" class="mk-btn alt" id="bIst"></button><button type="button" class="mk-btn alt" id="bKaip"></button></div>
+    <div class="mygt"><button type="button" class="mk-btn alt" id="bIst"></button><button type="button" class="mk-btn alt" id="bKaip"></button><button type="button" class="mk-btn alt" id="bZin"></button></div>
   </main>
 </div>
 <div id="zaid" hidden>
@@ -240,6 +241,7 @@ h2{margin:18px 0 8px;font:900 19px/1.2 var(--kid);text-transform:uppercase;lette
   <div class="perd" id="isd" hidden><div><p id="isT"></p><button type="button" class="mk-btn" id="isN"></button><button type="button" class="mk-btn alt" id="isY"></button></div></div>
 </div>
 <div class="dlg" id="ist" hidden><div class="ik" role="dialog" aria-modal="true"><div class="ip" id="istP"><img id="istI" alt=""><div class="rad"><i></i><i></i><i></i></div><b id="istZ"></b><s id="istN"></s></div><p id="istT"></p><div class="it" id="istD"></div><div class="ib"><button type="button" class="mk-btn ghost" id="istX"></button><button type="button" class="mk-btn" id="istB"></button></div></div></div>
+<div class="dlg" id="zin" hidden><div class="ik zk" role="dialog" aria-modal="true" aria-labelledby="zinT"><h3 id="zinT"></h3><div id="zinD"></div><button type="button" class="mk-btn" id="zinB"></button></div></div>
 <div class="dlg" id="kaip" hidden><div class="ik" role="dialog" aria-modal="true"><h3 id="kaipT"></h3><ol id="kaipL"></ol><button type="button" class="mk-btn" id="kaipB"></button></div></div>
 <script type="module" src="zaidimas.js"></script>
 </body>

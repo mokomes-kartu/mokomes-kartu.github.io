@@ -343,7 +343,7 @@ function herojus(){
 }
 function meniu(){
   C = store(); const best = MK.best(GAME), na = E.filter(rastaE).length, visi = na === E.length, zv = E.reduce((a, e) => a + (best[e.id] || 0), 0);
-  $("t1").innerHTML = T.h1; $("t2").textContent = T.lead; $("t3").textContent = T.note; $("t4").textContent = T.ekspedicijos; $("bIst").textContent = T.istorija; $("bKaip").textContent = T.kaipZaisti; herojus();
+  $("t1").innerHTML = T.h1; $("t2").textContent = T.lead; $("t3").textContent = T.note; $("t4").textContent = T.ekspedicijos; $("bIst").textContent = T.istorija; $("bKaip").textContent = T.kaipZaisti; $("bZin").textContent = T.zinynas; herojus();
   const tk = $("tk"); tk.className = "tk" + (visi ? " vs" : ""); tk.innerHTML = `<div class="tv">${DK.kapitonas}</div><div><b>${visi ? T.mis.rastas : T.mis.dingo}</b><span>${fmt(T.mis.tikslas, { a: Math.min(5, na), b: 5 })}${na === 5 ? " · " + T.mis.arti : ""}</span><div class="tj">${E.map((e, i) => `<i class="${rastaE(e) ? "on" : ""}" title="${esc(T.mis.daiktai[e.daiktas][0])}">${rastaE(e) ? DK[e.daiktas] : i === 5 ? "?" : i + 1}</i>`).join("")}</div></div>`;
   $("stat").innerHTML = `<div><b>${zv} / ${E.length * 3}</b>${T.statZv}</div><div><b>${Object.keys(C.viet).filter(id => U.pagal(id)).length} / ${U.vietos().length}</b>${T.statViet}</div><div><b>${C.rek || 0}</b>${T.statRek}</div>`;
   $("ms").innerHTML = E.map((e, i) => { const atr = atrakinta(i), r = rastaE(e), z = best[e.id] || 0; return `<button type="button" class="mr${atr ? "" : " uz"}${r ? " atk" : ""}" data-e="${e.id}"${atr ? "" : " disabled"}><span class="mi"><img alt="" data-m="${e.id}"${MINIURL[e.id] ? ` src="${MINIURL[e.id]}"` : ""}></span><span><em>${fmt(T.vietu, { n: U.ekspVietos(e.id).length })}</em><b>${T.e[e.id][0]}</b><span>${atr ? T.e[e.id][1] : T.uzrakinta}</span><span class="bs"><span class="zv">${"★".repeat(z)}<i>${"★".repeat(3 - z)}</i></span>${atr ? `<u>${T.nusileidimu}</u>` : ""}</span></span><span class="nr">${r ? DK[e.daiktas] : atr ? i + 1 : "🔒"}</span></button>`; }).join("");
@@ -362,11 +362,14 @@ $("istX").onclick = () => { MK.sfx.tap(); istGalas(); };
 $("bIst").onclick = () => { MK.unlock(); MK.sfx.tap(); istorija(); };
 $("bKaip").onclick = () => { MK.unlock(); MK.sfx.tap(); $("kaipT").textContent = T.kaipZaisti; $("kaipL").innerHTML = T.kaip.map(x => `<li>${x}</li>`).join(""); $("kaipB").textContent = T.mis.toliau; $("kaip").hidden = false; };
 $("kaipB").onclick = () => { MK.sfx.tap(); $("kaip").hidden = true; };
+$("bZin").onclick = () => { MK.unlock(); MK.sfx.tap(); $("zinT").textContent = T.zinynas; $("zinD").innerHTML = T.zin.map(([h, ps]) => `<h4>${h}</h4>` + ps.map(x => `<p>${x}</p>`).join("")).join(""); $("zinD").scrollTop = 0; $("zinB").textContent = T.mis.toliau; $("zin").hidden = false; };
+$("zinB").onclick = () => { MK.sfx.tap(); $("zin").hidden = true; };
 
 /* klaviatūra */
 addEventListener("keydown", e => {
   if(!$("ist").hidden){ if(e.key === "Enter" || e.key === " " || e.key === "ArrowRight"){ e.preventDefault(); $("istB").click(); } else if(e.key === "Escape") $("istX").click(); return; }
   if(!$("kaip").hidden){ if(e.key === "Enter" || e.key === "Escape"){ e.preventDefault(); $("kaipB").click(); } return; }
+  if(!$("zin").hidden){ if(e.key === "Enter" || e.key === "Escape"){ e.preventDefault(); $("zinB").click(); } return; }
   if(S.st === "meniu") return;
   if(!$("isd").hidden){ if(e.key === "Escape") $("isN").click(); return; }
   if(e.key === "Escape"){ $("bIs").click(); return; }

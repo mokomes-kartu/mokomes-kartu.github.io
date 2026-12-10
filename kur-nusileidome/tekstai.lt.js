@@ -115,5 +115,35 @@ window.MK_T = {
     "Padėk smeigtuką pasaulio žemėlapyje. Kuo arčiau tikrosios vietos – tuo daugiau taškų ir energijos.",
     "Po 8 signalų ateina <b>Paskutinis signalas</b>: tik klimatograma, viena užuomina ir 45 sekundės. Pataikyk – ir rasi Kapitono daiktą!",
     "Saulės aukštis vidurdienį per lygiadienį = 90° − geografinė platuma. Jei Saulė šviečia pietų pusėje – esi Šiaurės pusrutulyje, jei šiaurės pusėje – Pietų."
+  ],
+  /* ---------- žinynas (trumpa teorija) ---------- */
+  zinynas: "Žinynas",
+  zin: [
+    ["Klimato juostos", [
+      "<b>Pagrindinės</b> juostos – pusiaujo, atogrąžų, vidutinių platumų, arktinė ir antarktinė. Jose ištisus metus vyrauja tos pačios oro masės.",
+      "<b>Pereinamosios</b> juostos turi priešdėlį „sub-“: subekvatorinė, subtropinė, subarktinė, subantarktinė. Jose oro masės keičiasi: vasarą ateina iš pusiaujo pusės, žiemą – iš ašigalio pusės.",
+      "Toje pačioje juostoje klimatas gali skirtis: <b>jūrinis</b> – maža metinė temperatūrų amplitudė, krituliai tolygūs; <b>žemyninis</b> – didelė amplitudė, kritulių mažai; <b>musoninis</b> – vasarą liūtys, žiema sausa; <b>Viduržemio jūros</b> – karšta sausa vasara, lietinga žiema."
+    ]],
+    ["Geografinės zonos", [
+      "Zona priklauso nuo to, kiek gaunama <b>šilumos ir drėgmės</b>. Keliaujant nuo ašigalio pusiaujo link zonos keičia viena kitą.",
+      "<b>Arktinės dykumos</b> – ledas, sniegas, tik samanos ir kerpės; net vasarą vos apie 0 °C.",
+      "<b>Tundra</b> – vasara trumpa ir vėsi (šilčiausio mėnesio vidurkis ne didesnis kaip apie +10 °C), amžinasis įšalas; samanos, kerpės, žemaūgiai beržai ir karklai. <b>Miškatundrėje</b> tarp tundros jau auga reti medžiai.",
+      "<b>Taiga</b> – ilga šalta žiema; spygliuočių miškai (eglės, pušys, maumedžiai). <b>Mišrieji miškai</b> – spygliuočiai kartu su lapuočiais (čia yra ir Lietuva). <b>Plačialapiai miškai</b> – ąžuolai, bukai, klevai, liepos; žiemos švelnesnės.",
+      "<b>Miškastepė</b> – miško guotai kaitaliojasi su pievomis. <b>Stepė</b> – bemedės žolių lygumos, sausoka karšta vasara, derlingi juodžemiai.",
+      "<b>Vidutinių platumų pusdykumės ir dykumos</b> – karšta vasara, šalta žiema, kritulių labai mažai.",
+      "<b>Kietalapiai miškai ir krūmynai</b> – Viduržemio jūros tipo klimatas; alyvmedžiai, akmeniniai ir kamštiniai ąžuolai. <b>Subtropiniai drėgnieji miškai</b> – karšta drėgna vasara, švelni žiema, visžaliai medžiai.",
+      "<b>Atogrąžų dykumos</b> – karšta ir sausa visus metus (Sachara, Namibas, Atakama). <b>Savanos</b> – karšta visus metus, aiškiai skiriasi lietingasis ir sausasis sezonai; žolės su pavieniais medžiais (akacijos, baobabai).",
+      "<b>Drėgnieji pusiaujo miškai</b> – karšta ir drėgna visus metus, lyja beveik kasdien; daugiaaukščiai visžaliai miškai.",
+      "<b>Aukštuminis zoniškumas</b> – kylant į kalnus temperatūra krinta maždaug 0,6 °C kas 100 m, todėl zonos keičiasi panašiai kaip keliaujant ašigalio link."
+    ]],
+    ["Kaip skaityti klimatogramą", [
+      "Raudona linija – kiekvieno mėnesio vidutinė temperatūra (°C, kairėje), mėlyni stulpeliai – kritulių kiekis (mm, dešinėje). I–XII – metų mėnesiai.",
+      "Jei šilčiausi mėnesiai VI–VIII – vieta Šiaurės pusrutulyje, jei XII–II – Pietų pusrutulyje.",
+      "Temperatūra visus metus beveik vienoda ir aukšta – arti pusiaujo. Didelis vasaros ir žiemos skirtumas – žemyno gilumoje, toli nuo vandenyno."
+    ]],
+    ["Saulės aukštis vidurdienį", [
+      "Per pavasario ir rudens lygiadienį Saulės aukštis vidurdienį = <b>90° − geografinė platuma</b>. Pvz., Vilniuje (apie 55° š. pl.) – apie 35°, ant pusiaujo – 90° (Saulė zenite).",
+      "Šiaurės pusrutulyje vidurdienį Saulė šviečia pietuose, Pietų pusrutulyje – šiaurėje."
+    ]]
   ]
 };
