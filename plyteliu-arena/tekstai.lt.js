@@ -1,7 +1,7 @@
 /* Plytelių arena – visi mokiniui matomi lietuviški tekstai. Angliški žodžiai ir sakiniai – duom/ rinkmenose. */
 window.MK_T = {
   title: "Plytelių arena",
-  lead: "Aštuoni peliukai, trylika plytelių danguje ir viena taisyklė. Stok ant tinkamo angliško žodžio – klaidingos plytelės nukrenta!",
+  lead: "Aštuoni peliukai, trylika plytelių danguje ir viena taisyklė. Stok ant tinkamo angliško žodžio – klaidingos plytelės nukrenta! Finale laukia lygos bosas su trimis skydais.",
   note: "Bakstelėk plytelę – tavo peliukas pats nubėgs. Kompiuteryje: pelė, rodyklės + Enter arba klavišai ant plytelių.",
   arenos: "Arenos", kolekcija: "Kepurių kolekcija", taisykles: "Taisyklės", zaisti: "Žaisti", uzrakinta: "Atrakins ankstesnės arenos žvaigždutė",
   a: {
@@ -25,10 +25,10 @@ window.MK_T = {
   pergale: "Pergalė!", baigta: "Rungtynės baigtos", pralaimeta: "Šįkart nukritai…",
   rezT: "Teisingi raundai: <b>{g} iš {n}</b> · Taškai: <b>{t}</b>", rezPask: "Likai paskutinis arenoje – varžovai iškrito!", rezNauja: "Nauja kepurė: <b>{k}</b>!", rezRek: "Naujas rekordas!",
   rezPral: "Nieko tokio – peržiūrėk „Taisykles“ ir bandyk dar kartą.",
-  kita: "Kita arena →", visos: "Visos arenos",
+  kita: "Kita lyga →", visos: "Visos lygos",
   /* kolekcija */
-  kolT: "Kepurių kolekcija", kolN: "Kepurės atsirakina laimint raundus. Pasirink, kurią dėvės tavo peliukas.", kolReikia: "Reikia {n} laimėtų raundų", kolReikiaZ: "Reikia {n} žvaigždučių", kolDevi: "Dėvi", kolImti: "Užsidėti", kolTuri: "Surinkta {a} iš {b}", kolIki: "Iki kitos kepurės: {n}",
-  kep: { berete: "Beretė", snapelis: "Kepurė su snapeliu", megzta: "Megzta kepurė", sventine: "Šventinė kepurėlė", ausines: "Ausinės", cilindras: "Cilindras", burtininko: "Burtininko kepurė", sraigtas: "Kepurė su sraigtu", magistro: "Magistro kepurė", karuna: "Karūna" },
+  kolT: "Kepurių kolekcija", kolN: "Kepurės atsirakina laimint raundus, o čempiono karūna – už visas keturias taures. Pasirink, kurią dėvės tavo peliukas.", kolReikia: "Reikia {n} laimėtų raundų", kolReikiaZ: "Reikia {n} žvaigždučių", kolDevi: "Dėvi", kolImti: "Užsidėti", kolTuri: "Surinkta {a} iš {b}", kolIki: "Iki kitos kepurės: {n}",
+  kep: { berete: "Beretė", snapelis: "Kepurė su snapeliu", megzta: "Megzta kepurė", sventine: "Šventinė kepurėlė", ausines: "Ausinės", cilindras: "Cilindras", burtininko: "Burtininko kepurė", sraigtas: "Kepurė su sraigtu", magistro: "Magistro kepurė", karuna: "Karūna", cempiono: "Čempiono karūna" },
   /* taisyklės */
   teoT: "Taisyklės", teoN: "Trumpai apie viską, ko gali paklausti arenos kortelė. Angliški pavyzdžiai – žaliuose langeliuose.", teoPvz: "Pavyzdžiai",
   grupes: { gram: "Gramatika", zod: "Žodžiai ir kalbos dalys", dkt: "Daiktavardžiai", bdv: "Būdvardžiai", vks: "Veiksmažodžiai", frz: "Frazės ir žodžių daryba" },
@@ -167,3 +167,57 @@ window.MK_T.teorija = [
     { tip: ["g-prepositions"], v: "Prielinksniai po veiksmažodžių ir būdvardžių", t: "Kai kurie veiksmažodžiai ir būdvardžiai reikalauja tam tikro prielinksnio – jį reikia įsiminti kartu su žodžiu.", pvz: ["listen to music, wait for the bus", "good at maths, interested in history", "afraid of spiders, depend on the weather"] }
   ] }
 ];
+
+/* ---------- čempionatas: lygos, bosai, taurės ---------- */
+window.MK_T.cemp = {
+  cempionatas: "Čempionatas", klase: "{k} klasė", bosas: "Bosas: {b}", uzrakinta: "Atrakins pergalė prieš {b}",
+  lygos: { 7: "Bronzos lyga", 8: "Sidabro lyga", 9: "Aukso lyga", 10: "Deimanto lyga" },
+  taures: { 7: "Bronzos taurė", 8: "Sidabro taurė", 9: "Aukso taurė", 10: "Deimanto taurė" },
+  taurTrump: { 7: "Bronzos", 8: "Sidabro", 9: "Aukso", 10: "Deimanto" },
+  lentyna: "Taurių lentyna: {a} iš {b}", lentTiks: "Nugalėk lygos bosą finale – ir jo taurė atsidurs tavo lentynoje.", lentCemp: "Visos keturios taurės tavo – tu tikras čempionas!", cempionas: "Čempionas",
+  laimeta: "Taurė laimėta", neLaimeta: "Taurė dar laukia",
+  /* žaidimo ekranas */
+  finalas: "Finalas", finalasStamp: "FINALAS!", mazeja: "Arena mažėja!", skydai: "Skydai", bosoSkydai: "Boso skydai: {n} iš 3",
+  nugaletas: "Bosas nugalėtas!", tavo: "Taurė tavo!", cempStamp: "ČEMPIONAS!",
+  cempT: "Čempionas!", cempP: "Laimėjai visas keturias taures! Čempiono karūna jau tavo kepurių kolekcijoje.", toliau: "Toliau",
+  /* rezultatai */
+  rezLaim: "Nugalėjai {b}! <b>{taure}</b> – tavo lentynoje.", atrakinta: "Atrakinta: <b>{l}</b>!", rezCemp: "Visos keturios taurės surinktos – tu čempionas! Naujoji kepurė: <b>Čempiono karūna</b>.",
+  pralFinT: "Šįkart laimėjo bosas…", rezPralFin: "Sudaužei skydų: <b>{n} iš 3</b>. Dar truputį – ir taurė bus tavo!", rezIkiFin: "Iki finalo su bosu pritrūko gyvybių.",
+  bandyti: "Bandyti dar kartą", kitaLyga: "Kita lyga →", visosLygos: "Visos lygos", kepCemp: "Laimėk visas 4 taures",
+  /* bosai: vardas, galininkas (ką?), kilmininkas (ko?); atv – atvyksta, erz – erzina prieš raundą, teis – mokinys atsakė teisingai,
+     klaid – suklydo, slyd – bosas pats paslydo, nugal – [paskutinis skydas, išskrenda], laim – bosas laimėjo */
+  bosai: {
+    7: { vardas: "Profesorius Gramatikas", kil: "Profesorių Gramatiką", kilm: "Profesoriaus Gramatiko",
+      atv: ["Ehem! Aš – Profesorius Gramatikas. Pradedame egzaminą!", "Ehem, ehem! Profesorius Gramatikas – prie lentos! Egzaminas prasideda!"],
+      erz: ["Ehem… Ar tikrai skaitei taisykles?", "Mano rodyklė mato kiekvieną klaidą!", "Raudonas pieštukas jau paruoštas!", "Gramatika – mano mėgstamiausias desertas!", "Tyliau, tyliau… egzaminas vyksta!"],
+      teis: ["Kaip?! Teisingai?!", "Hmm… dešimtukas. Bet egzaminas dar nebaigtas!", "Mano skydas! Ehem… teisingai, teisingai."],
+      klaid: ["Cha cha! Raudonas pieštukas!", "Ehem-cha-cha! Klaidelė!", "Cha! Pasižiūrėk į taisykles!"],
+      slyd: ["Ups! Net profesoriai kartais suklysta…"],
+      nugal: ["Ne! Negali būti! Paskutinis skydas!", "Gerai jau, gerai… Dešimt iš dešimties! Taurė tavo!"],
+      laim: ["Cha cha! Taurė lieka mano kabinete! Lauksiu perlaikymo!"] },
+    8: { vardas: "Žodžių Karalienė", kil: "Žodžių Karalienę", kilm: "Žodžių Karalienės",
+      atv: ["Nusilenk Žodžių Karalienei! Mano žodžiai – mano taisyklės!", "Karalienė atvyko! Mano karalystėje klaidos – tik tavo!"],
+      erz: ["Karališkai suklysi, štai pamatysi!", "Žodžiai klauso tik manęs!", "Na, ar drįsi pasirinkti?", "Mano karūna žino visus atsakymus!"],
+      teis: ["Kaip?! Teisingai?!", "Ak! Mano karūna nuslydo!", "Ne, ne, ne! Tik ne mano skydas!"],
+      klaid: ["Cha cha! Karališka klaida!", "Hi-hi-hi! Žodeliai tave apgavo!"],
+      slyd: ["Ups! Ir karalienės kartais paslysta…"],
+      nugal: ["Ak! Mano paskutinis skydas!", "Karalystė prarasta… Imk taurę – nusipelnei!"],
+      laim: ["Cha cha! Taurė lieka karališkame lobyne!"] },
+    9: { vardas: "Grafas Laikas", kil: "Grafą Laiką", kilm: "Grafo Laiko",
+      atv: ["Tik-tak! Aš – Grafas Laikas. Tavo laikas tuoj baigsis!", "Tik-tak, tik-tak! Grafas Laikas niekada nevėluoja!"],
+      erz: ["Tik-tak, tik-tak…", "Laikrodis neklysta. O tu?", "Sekundės bėga, bėga, bėga…", "Paskubėk… arba ne!"],
+      teis: ["Kaip?! Teisingai?! Ir dar laiku!", "Mano monoklis iškrito!", "Ne! Mano skydas sustojo kaip laikrodis!"],
+      klaid: ["Cha cha! Laikas klaidoms!", "Tik-tak-cha-cha!"],
+      slyd: ["Ups! Pavėlavau pusę sekundės…"],
+      nugal: ["Ne! Mano laikas… baigėsi?!", "Gerai jau… Šįkart laikas tavo pusėje. Taurė tavo!"],
+      laim: ["Tik-tak! Laikas baigėsi – taurė lieka man!"] },
+    10: { vardas: "Didysis Lingvistas", kil: "Didįjį Lingvistą", kilm: "Didžiojo Lingvisto",
+      atv: ["Abrakadabra! Aš – Didysis Lingvistas. Visos kalbos – mano!", "Šimtas kalbų, tūkstantis žodžių – ir visi mano! Abrakadabra!"],
+      erz: ["Mano barzda žino visus atsakymus…", "Hmm… kokį burtą paleisti?", "Abrakadabra… suklysk!", "Šimtas kalbų, o tau – tik viena plytelė!"],
+      teis: ["Kaip?! Teisingai?!", "Mano burtai neveikia!", "Barzdele mano! Teisingai!"],
+      klaid: ["Cha cha! Burtai veikia!", "Hi-hi! Žodis pabėgo!"],
+      slyd: ["Ups! Burtas atsisuko prieš mane…"],
+      nugal: ["Neįtikėtina! Paskutinis skydas?!", "Tu – tikras lingvistas! Taurė tavo!"],
+      laim: ["Abrakadabra! Taurė dingsta… pas mane!"] }
+  }
+};

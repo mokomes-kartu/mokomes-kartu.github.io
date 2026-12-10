@@ -422,5 +422,81 @@ function sudaryti(arena, n, seen, rnd){
 function visi(arena){ const o = {}; Object.keys(TIP).forEach(id => { const n = taikiniai(id, arena).length; if(n) o[id] = n; }); return o; }
 /* vienas konkretus raundas (testams ir teorijos „išbandyk“) */
 function vienasRaundas(id, tgId, arena, rnd){ const tg = taikiniai(id, arena || 10).find(t => t.id === tgId) || taikiniai(id, arena || 10)[0]; return tg ? kurk(id, tg, { arena: arena || 10, rnd: rnd || Math.random, used: {} }) : null; }
-W.PA_RAUNDAI = { tipai: TIP, sudaryti, visi, taikiniai, vienasRaundas, klaidingos: { dgsKl, cmpKl, negKl, darKl, ras, netikra }, tikras, N };
+/* ---------- FINALAS: sunkesni raundai ir mažėjanti arena ---------- */
+/* Plytelių vietos (eilės 3-2-3-2-3): 0–2 viršutinė eilė, 3–4, 5–7 (6 – vidurys), 8–9, 10–12 apatinė eilė.
+   Arena mažėja 13 → 10 (nukrenta apatinė eilė) → 7 (nukrenta viršutinė – lieka „gėlė“) → 5 (nukrenta šoninės 5 ir 7). */
+const AKT = [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [3, 4, 5, 6, 7, 8, 9], [3, 4, 6, 8, 9]];
+const aktyvios = i => AKT[Math.min(i, AKT.length - 1)].slice();
+/* finalo raundų grupės: lygos gramatika; vertimas, fraziniai veiksmažodžiai ir kiti „žodžių“ iššūkiai; žodžių daryba ir sunkios formos */
+const FIN_GR = {
+  gram: id => /^g-/.test(id),
+  zod: id => /^(vert|fraz1|fraz2|homof|syn|opp|kolok)$/.test(id),
+  form: id => /^(dar-vn|dar-adjn|dar-nadj|dar-vadj|dar-adv|neg|past2|dgs1|cmp1|ing|s3|ed)$/.test(id)
+};
+const tgLyg = (id, t) => t.k || TIP[id].k || 7;   /* taikinio „klasė“ – kuo aukštesnė, tuo sunkiau */
+/* tipo lygis arenoje: aukščiausia jo taikinių klasė */
+const tipLyg = (id, arena) => FIN_GR.gram(id) ? TIP[id].k : taikiniai(id, arena).reduce((a, t) => Math.max(a, tgLyg(id, t)), 0);   /* gramatikos tema – pagal temos klasę */
+/* siaurink(r, akt, rnd): perdėlioja 13 plytelių taip, kad aktyviose vietose būtų ≥ 1 teisinga ir ≥ 2 klaidingos (vieno atsakymo raunde –
+   ≥ 2 skirtingi klaidingi variantai, o teisingas variantas neišsiskiria pasikartojimų skaičiumi). Visos 13 plytelių lieka galiojančios. */
+function siaurink(r, akt, rnd){
+  const m = akt.length; if(m >= N) return Object.assign(r, { akt });
+  let pick = null;
+  if(r.vienas){
+    const gr = {}; r.tiles.forEach(x => { (gr[x.t] = gr[x.t] || []).push(x); });
+    const okG = Object.keys(gr).filter(k => gr[k][0].ok), noG0 = Object.keys(gr).filter(k => !gr[k][0].ok);
+    for(let band = 0; band < 200 && !pick; band++){
+      const noG = maisyk(noG0, rnd), okVis = okG.reduce((x, k) => x + gr[k].length, 0), a = band > 60 ? 1 + Math.floor(rnd() * Math.min(okVis, m - 2, 4)) : m >= 10 ? 2 + Math.floor(rnd() * 2) : 1 + Math.floor(rnd() * 2);
+      /* teisingų kopijų paskirstymas tarp 1–2 teisingų variantų */
+      const okC = okG.map(() => 0); for(let i = 0; i < a; i++) okC[i % okG.length]++;
+      if(okC.some((c, i) => c > gr[okG[i]].length)) continue;
+      /* klaidingos: m − a plytelių tarp k variantų (k ≥ 2), kiekvienam ≥ 1 */
+      const kMax = Math.min(4, noG.length), k = 2 + Math.floor(rnd() * (kMax - 1)), nn = m - a; if(k > nn) continue;
+      const noC = noG.slice(0, k).map(() => 1); let liko = nn - k, saug = 0;
+      while(liko > 0 && saug++ < 50){ const i = Math.floor(rnd() * k); if(noC[i] < gr[noG[i]].length){ noC[i]++; liko--; } }
+      if(liko > 0) continue;
+      /* teisingas variantas neturi išsiskirti: kiekvienam teisingam kiekiui turi būti klaidingas variantas su tokiu pat kiekiu */
+      if(!okC.filter(c => c).every(c => noC.indexOf(c) >= 0)) continue;
+      pick = []; okC.forEach((c, i) => { pick = pick.concat(gr[okG[i]].slice(0, c)); }); noC.forEach((c, i) => { pick = pick.concat(gr[noG[i]].slice(0, c)); });
+    }
+  }
+  if(!pick){ const ok = maisyk(r.tiles.filter(x => x.ok), rnd), no = maisyk(r.tiles.filter(x => !x.ok), rnd);
+    const a = Math.max(1, Math.min(ok.length, m - 2, m >= 10 ? 2 + Math.floor(rnd() * 3) : m >= 7 ? 2 + Math.floor(rnd() * 2) : 1 + Math.floor(rnd() * 2)));
+    pick = ok.slice(0, a).concat(no.slice(0, m - a)); }
+  const ims = new Set(pick), act = maisyk(pick, rnd), rest = maisyk(r.tiles.filter(x => !ims.has(x)), rnd), tiles = new Array(N);
+  akt.forEach((p, i) => { tiles[p] = act[i]; }); let j = 0; for(let p = 0; p < N; p++) if(!tiles[p]) tiles[p] = rest[j++];
+  return Object.assign(r, { tiles, akt });
+}
+/* finalas(arena, n, seen, rnd, used, nuo): n sunkesnių finalo raundų. used – jau sužaisti (ar suplanuoti) šių rungtynių raundai:
+   nė vienas raundas (tipas + taikinys) ir nė vienas teisingas žodis nepasikartoja. nuo – kelintas finalo raundas pirmas (arenos dydžiui). */
+function finalas(arena, n, seen, rnd, used, nuo){
+  rnd = rnd || Math.random; seen = seen || {}; n = n || 5; nuo = nuo || 0; arena = Math.max(7, Math.min(10, arena || 7));
+  const C = { arena, rnd, used: {} }, buvoKey = {}, finTip = {}, out = [];
+  (used || []).forEach(r => { buvoKey[r.key] = 1; r.tiles.forEach(x => { if(x.ok) C.used[x.t] = 1; }); });
+  const ids = Object.keys(TIP).filter(id => taikiniai(id, arena).length);
+  /* lygos gramatika – aukščiausios šiai lygai prieinamos klasės temos */
+  const gTop = ids.filter(FIN_GR.gram).reduce((a, id) => Math.max(a, tipLyg(id, arena)), 0);
+  const tvarka = maisyk(["gram", "zod", "form"], rnd).concat(maisyk(["gram", rnd() < 0.5 ? "zod" : "form"], rnd));
+  while(tvarka.length < n) tvarka.push(imk(["gram", "zod", "form"], rnd));
+  for(let s = 0; s < n; s++){
+    let r = null;
+    for(let band = 0; band < 4 && !r; band++){
+      const gr = band === 0 ? tvarka[s] : band === 1 ? imk(["gram", "zod", "form"], rnd) : null;
+      let kand = ids.filter(id => (gr ? FIN_GR[gr](id) : (FIN_GR.gram(id) || FIN_GR.zod(id) || FIN_GR.form(id))) && (band === 3 || !finTip[id]));
+      if(gr === "gram" && band === 0){ const top = kand.filter(id => tipLyg(id, arena) >= gTop); if(top.length) kand = top; }
+      /* sunkesni tipai (aukštesnė klasė) – pirmiau */
+      kand = kand.map(id => [rnd() + (tipLyg(id, arena) >= Math.min(arena, 9) ? 0.6 : 0), id]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+      for(let i = 0; i < kand.length && !r; i++){
+        const id = kand[i], lm = tipLyg(id, arena);
+        let tg = taikiniai(id, arena).filter(t => !buvoKey[id + ":" + t.id]);
+        tg = tg.map(t => [(lm - tgLyg(id, t)) * 2 + (seen[id + ":" + t.id] || 0) * 3 + rnd(), t]).sort((a, b) => a[0] - b[0]).slice(0, 10);
+        for(let j = 0; j < tg.length && !r; j++) r = kurk(id, tg[j][1], C);
+      }
+    }
+    if(!r) break;
+    siaurink(r, aktyvios(nuo + s), rnd); r.fin = 1; r.fk = nuo + s;
+    out.push(r); finTip[r.tip] = 1; buvoKey[r.key] = 1; r.tiles.forEach(x => { if(x.ok) C.used[x.t] = 1; });
+  }
+  return out;
+}
+W.PA_RAUNDAI = { tipai: TIP, sudaryti, finalas, siaurink, aktyvios, AKT, FIN_GR, visi, taikiniai, vienasRaundas, klaidingos: { dgsKl, cmpKl, negKl, darKl, ras, netikra }, tikras, N };
 })();
