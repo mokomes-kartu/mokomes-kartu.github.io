@@ -1,7 +1,7 @@
 /* Kvintų rato burės – žaidimo modulis: sąsaja, kelionės eiga, audra, finalas „Audros vartai“, meniu. Scena – scena.js, garsas – garsas.js, teorija ir užduotys – muzika.js, tekstai – tekstai.lt.js. */
 import { kurk, SPALVOS } from "./scena.js";
 import * as G from "./garsas.js";
-const MK = window.MK, T = window.MK_T, KV = window.KV_MUZ, PELE = window.MK_PELE, GAME = "kvintu-rato-bures", SAUG = "kv-duom";
+const MK = window.MK, T = window.MK_T, KV = window.KV_MUZ, GAME = "kvintu-rato-bures", SAUG = "kv-duom";
 const $ = id => document.getElementById(id), fmt = KV.fmt, Z = T.z, F = T.fin, esc = MK.esc, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const store = () => Object.assign({ seen: {}, nauja: {}, iv: {}, ist: 0, rek: 0, uzd: 0 }, MK.get(SAUG, {}));
 let C = store();
@@ -24,7 +24,7 @@ const IK = {
 function svytSVG(sp, dega){ const c = dega ? sp : "#aab0bf"; return `<svg viewBox="0 0 58 66" aria-hidden="true">${dega ? `<circle class="gl" cx="29" cy="16" r="15" fill="#ffe680" opacity=".75"/><path d="M29 16 4 6v20zM29 16l25-10v20z" fill="#fff3a0" opacity=".7"/>` : ""}<ellipse cx="29" cy="58" rx="24" ry="7" fill="#f6dc9a" stroke="#16304a" stroke-width="2"/><ellipse cx="29" cy="55.500" rx="15" ry="4" fill="#7fcf62"/><path d="M21 56 24 22h10l3 34z" fill="#fff" stroke="#16304a" stroke-width="2" stroke-linejoin="round"/><path d="M22.400 44h13.200l.700 8H21.700zM23.600 30h10.800l.500 6H23.100z" fill="${c}"/><rect x="20.500" y="19" width="17" height="4" rx="1.500" fill="#3a4a66"/><rect x="24" y="11" width="10" height="8.500" rx="2" fill="${dega ? "#fff3a0" : "#727888"}" stroke="#16304a" stroke-width="1.800"/><path d="M21 11.500 29 3l8 8.500z" fill="${c}" stroke="#16304a" stroke-width="2" stroke-linejoin="round"/></svg>`; }
 
 /* =====================================================================  scena ir ciklas  ===================================================================== */
-function scn(){ if(!SC){ SC = kurk($("cv"), PELE); const u = uzdegti(); for(let i = 0; i < 12; i++) SC.svyturys(i, !!u[i]); } return SC; }
+function scn(){ if(!SC){ SC = kurk($("cv")); const u = uzdegti(); for(let i = 0; i < 12; i++) SC.svyturys(i, !!u[i]); } return SC; }
 const wait = ms => SC.tw(ms / 1000, () => {}, "l");
 const platus = () => matchMedia("(min-width:900px) and (min-height:520px)").matches;
 function dydis(){
@@ -102,7 +102,7 @@ $("helm").addEventListener("pointerup", e => { const g = e.target.closest("g.s")
 function salosPav(i){ return S.rod === "moll" ? salV(i, "moll", 1) : S.rod === "dur" ? salV(i, "dur", 1) : salV(i, "dur", 1) + "<small>" + salV(i, "moll", 1) + "</small>"; }
 function salaRodyk(fin){ S.sel = -1; S.teis = null; S.blog = null; helmPiesk(); $("kurE").textContent = Z.salaK; $("kurB").textContent = "–"; $("kurS").textContent = Z.salaT; const b = $("bPl"); b.textContent = Z.plaukti; b.disabled = true; b.hidden = !!fin; $("bUzS").hidden = !!fin; $("bUzS").disabled = false; $("bUzS").innerHTML = IK.lempa + Z.uzuomina; skydas("S"); SC.zymek(null); }
 function rink(i){
-  if(S.st === "uzd" && S.u.ui === "sala"){ if(i === SC.LV.i){ return; } S.sel = i; G.sfx.bakst(); helmPiesk(); SC.zymek(i); $("kurB").innerHTML = salosPav(i); $("bPl").disabled = false; }
+  if(S.st === "uzd" && S.u.ui === "sala"){ if(i === SC.LV.i){ return; } S.sel = i; G.sfx.bakst(); helmPiesk(); SC.zymek(i); SC.kamera("pasir", { i }); $("kurB").innerHTML = salosPav(i); $("bPl").disabled = false; }
   else if(S.st === "fin" && S.fz.ui === "sala"){ if(i === SC.LV.i) return; finAts(i === S.fz.pos, i); }
 }
 $("bPl").onclick = () => { if(S.st === "uzd" && S.u.ui === "sala" && S.sel >= 0) plaukAts(); };
@@ -250,12 +250,14 @@ function heroSVG(){
   h += n < 12 ? `<g class="dis" transform="translate(492 8) scale(1.05)">${IK.dis().replace(/<\/?svg[^>]*>/g, "")}</g>` : `<g transform="translate(486 14)"><path d="M0 60a46 46 0 0 1 92 0" fill="none" stroke="#e5484d" stroke-width="6"/><path d="M8 60a38 38 0 0 1 76 0" fill="none" stroke="#ffd23f" stroke-width="6"/><path d="M16 60a30 30 0 0 1 60 0" fill="none" stroke="#3f86e0" stroke-width="6"/></g>`;
   return h + `</svg><div class="hz">${n === 12 ? T.svytVisi : fmt(T.svyt, { a: n, b: 12 })}</div>`;
 }
+const KF = {};
+function kortFoto(i, iv){ const k = i + ":" + (iv ? 1 : 0); if(KF[k] == null){ try{ scn(); KF[k] = SC.foto(4, 200, 200, { i, lit: iv }); dydis(); }catch(e){ KF[k] = ""; } } return KF[k] ? `<img src="${KF[k]}" alt="">` : svytSVG(SPALVOS[i], iv); }
 function meniu(){
   C = store(); const best = MK.best(GAME), u = uzdegti(), zv = [1, 2, 3, 4, 5, 6].reduce((a, r) => a + (best["r" + r] || 0), 0);
   $("hero").innerHTML = heroSVG(); $("t1").innerHTML = T.h1; $("t2").textContent = T.lead; $("t3").textContent = T.note; $("t4").textContent = T.reisai;
   $("stat").innerHTML = `<div><b>${zv} / 18</b>${T.statZv}</div><div><b>${C.uzd || 0}</b>${T.statUzd}</div><div><b>${C.rek || 0}</b>${T.statRek}</div>`;
   $("ms").innerHTML = T.r.map((e, i) => { const r = i + 1, atr = atrakinta(r), iv = !!C.iv[r], z = best["r" + r] || 0, sv = SVYT[i];
-    return `<button type="button" class="mr${atr ? "" : " uz"}${iv ? " iv" : ""}" data-r="${r}"${atr ? "" : " disabled"}><span class="mi">${svytSVG(SPALVOS[sv[0]], iv)}</span><span><em>${fmt(T.uzdeg, { s: sv.map(p => salV(p, "dur")).join(", ") })}</em><b>${esc(e[0])}</b><span>${atr ? esc(e[1]) : T.uzrakinta}</span><span class="bs"><span class="zv">${"★".repeat(z)}<i>${"★".repeat(3 - z)}</i></span><u>${T.sust}</u></span></span><span class="nr">${atr ? r : `<svg viewBox="0 0 16 16" style="width:16px;height:16px;vertical-align:-2px"><rect x="3" y="7" width="10" height="7" rx="1.500" fill="#4a2a05"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="#4a2a05" stroke-width="1.800"/></svg>`}</span></button>`; }).join("");
+    return `<button type="button" class="mr${atr ? "" : " uz"}${iv ? " iv" : ""}" data-r="${r}"${atr ? "" : " disabled"}><span class="mi">${kortFoto(sv[0], iv)}</span><span><em>${fmt(T.uzdeg, { s: sv.map(p => salV(p, "dur")).join(", ") })}</em><b>${esc(e[0])}</b><span>${atr ? esc(e[1]) : T.uzrakinta}</span><span class="bs"><span class="zv">${"★".repeat(z)}<i>${"★".repeat(3 - z)}</i></span><u>${T.sust}</u></span></span><span class="nr">${atr ? r : `<svg viewBox="0 0 16 16" style="width:16px;height:16px;vertical-align:-2px"><rect x="3" y="7" width="10" height="7" rx="1.500" fill="#4a2a05"/><path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="#4a2a05" stroke-width="1.800"/></svg>`}</span></button>`; }).join("");
   $("bIst").textContent = T.istorija; $("bKaip").textContent = T.kaipZaisti; $("bZin").textContent = T.zinynas;
 }
 $("ms").addEventListener("click", e => { const b = e.target.closest(".mr"); if(!b || b.disabled) return; G.ac(); G.sfx.bakst(); const r = +b.dataset.r; C = store(); if(!C.ist) istorija(() => pradek(r)); else pradek(r); });

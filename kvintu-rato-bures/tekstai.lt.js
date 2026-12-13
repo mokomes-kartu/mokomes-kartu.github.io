@@ -3,7 +3,7 @@
 root.MK_T = {
   title: "Kvintų rato burės",
   h1: "Kvintų rato <em>burės</em>",
-  lead: "Piktas audros debesis Disonansas užpūtė Harmonijos salyno švyturius! Plauk su kapitonu peliuku nuo tonacijos prie tonacijos, spręsk muzikos užduotis ir vėl uždek visus 12 kvintų rato švyturių.",
+  lead: "Piktas audros debesis Disonansas užpūtė Harmonijos salyno švyturius! Plauk su kapitonu pingvinu nuo tonacijos prie tonacijos, spręsk muzikos užduotis ir vėl uždek visus 12 kvintų rato švyturių.",
   note: "7–10 klasei, nuo pagrindų: kiekviena nauja sąvoka pirmiausia paaiškinama. Telefone – bakstelėk salą arba vairą. Kompiuteryje: 1–4 arba A–D – atsakymai, tarpas – „Klausyti“, Enter – toliau.",
   reisai: "Kelionės", uzrakinta: "Atsivers, kai įveiksi ankstesnės kelionės Audros vartus",
   zinD: "diezai →", zinB: "← bemoliai",
@@ -23,7 +23,7 @@ root.MK_T = {
   ist: [
     { z: "HARMONIJA!", t: "Harmonijos salyne ratu išsidėsčiusios dvylika salų. Kiekvienoje – po švyturį, o kiekvienas švyturys saugo savo tonaciją. Kol jie šviečia, laivai plaukia saugiai." },
     { z: "FŪŪŪ!", t: "Bet vieną naktį atslinko piktas audros debesis Disonansas. Jam nepatinka darnūs sąskambiai – vienu pūstelėjimu jis užgesino visus švyturius!" },
-    { z: "PIRMYN!", t: "Kapitonas peliukas pakėlė burlaivio „Harmonija“ bures: „Uždekime švyturius iš naujo!“ Padėk jam – kiekviena teisingai išspręsta užduotis artina prie šviesos." }
+    { z: "PIRMYN!", t: "Kapitonas pingvinas pakėlė burlaivio „Harmonija“ bures: „Uždekime švyturius iš naujo!“ Padėk jam – kiekviena teisingai išspręsta užduotis artina prie šviesos." }
   ],
   kaip: [
     "Kiekviena kelionė – 8 sustojimai. Kiekviename sustojime – viena užduotis: pasirink atsakymą, nuplauk į salą arba sudėk ženklus penklinėje.",
@@ -42,7 +42,7 @@ root.MK_T = {
     greit: "Greitai! Audra atsitraukė", atstum: "Audra atsitraukė", artej: "Audra priartėjo", delsi: "Audra artėja – paskubėk!",
     iseiti: "Baigti kelionę? Pažanga šioje kelionėje nebus išsaugota.", ne: "Tęsti", taip: "Baigti",
     nauja: "Nauja", atplauk: "Atplaukėme: {t}", kursasTeis: "Teisingas kursas – {t}",
-    pagauta: "Audra pasivijo!", pagautaT: "Disonansas užklupo laivą ties {n} sustojimu. Nieko tokio – peliukas išdžiovino bures ir pasiruošęs plaukti iš naujo.",
+    pagauta: "Audra pasivijo!", pagautaT: "Disonansas užklupo laivą ties {n} sustojimu. Nieko tokio – kapitonas pingvinas išdžiovino bures ir pasiruošęs plaukti iš naujo.",
     isNaujo: "Plaukti iš naujo", iMeniu: "Į kelionių sąrašą", kitas: "Kita kelionė", darFin: "Bandyti Audros vartus dar kartą",
     garsasIsj: "Garsas išjungtas – įjunk jį viršuje, meniu", jura: "Jūros ošimas"
   },

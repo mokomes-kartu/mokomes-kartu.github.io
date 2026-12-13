@@ -1,6 +1,8 @@
-/* Kvintų rato burės – 3D scena: gyva jūra, 12 salų su švyturiais, burlaivis su kapitonu peliuku, audros debesis Disonansas, dinamiška kamera. */
+/* Kvintų rato burės – 3D scena: gyva jūra, 12 salų su švyturiais, burlaivis su kapitonu pingvinu, audros debesis Disonansas, dinamiška kamera. */
 import * as THREE from "/slibino-sala/three.module.min.js";
-const PI = Math.PI, D2R = PI / 180, RS = 7.2, RD = 4.25;            /* salų rato ir laivo prieplaukų spinduliai */
+import { salynas } from "./salynas.js";
+import { pingvinas } from "./pingvinas.js";
+const PI = Math.PI, D2R = PI / 180, RS = 8.4, RD = 5.9;            /* salų rato ir laivo prieplaukų spinduliai */
 const lerp = (a, b, k) => a + (b - a) * k, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const mat = (c, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.78, metalness: 0 }, o || {}));
 const basic = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c }, o || {}));
@@ -16,13 +18,13 @@ let seedV = 12345; const rnd = () => { seedV = (seedV * 1664525 + 1013904223) % 
 const HUE = ["#f2b01e", "#ff9a3a", "#f97a3a", "#ee5a44", "#e2466a", "#d23f8f", "#b04fc0", "#8f55c8", "#7a5fd8", "#5a6fe0", "#3f86e0", "#3fa9e8"];
 export const SPALVOS = HUE;
 
-export function kurk(cv, PELE){
+export function kurk(cv){
   const maza = Math.min(innerWidth, innerHeight) < 700;
   const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: false });
   r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap;
   const sc = new THREE.Scene(); sc.fog = new THREE.Fog(0xc4ecf7, 75, 190);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x9fe0ee, 1.35), sun = new THREE.DirectionalLight(0xfff4dc, 2.2);
-  sun.position.set(-9, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(maza ? 1024 : 2048, maza ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -11.5, right: 11.5, top: 11.5, bottom: -11.5, near: 0.5, far: 60 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
+  sun.position.set(-9, 16, 8); sun.castShadow = true; sun.shadow.mapSize.set(maza ? 1024 : 2048, maza ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 0.5, far: 60 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; sun.shadow.radius = 4;
   sc.add(hemi, sun, sun.target);
   const cam = new THREE.PerspectiveCamera(32, 1, 0.5, 220);
   const POS = Array.from({ length: 12 }, (_, i) => [Math.sin(i * 30 * D2R) * RS, -Math.cos(i * 30 * D2R) * RS]);
@@ -48,8 +50,8 @@ export function kurk(cv, PELE){
         float cr = smoothstep(0.86, 0.985, w1 * 0.5 + 0.5) * smoothstep(0.35, 0.9, w2 * 0.5 + 0.5) * (0.55 + 0.45 * w3);
         c = mix(c, vec3(1.0), clamp(cr, 0.0, 1.0) * 0.62 * (1.0 - smoothstep(26.0, 60.0, d)));
         float sh2 = 0.0, fm = 0.0;
-        for(int i = 0; i < 12; i++){ vec2 q = p - uIsl[i]; float di = length(q), an = atan(q.y, q.x); float rr = 1.62 + 0.07 * sin(an * 5.0 + float(i) * 1.7) + 0.06 * sin(uT * 1.4 + float(i));
-          sh2 = max(sh2, 1.0 - smoothstep(1.2, 2.7, di)); fm = max(fm, (1.0 - smoothstep(0.0, 0.085, abs(di - rr))) * step(0.15, 0.5 + 0.5 * sin(an * 7.0 + uT * 0.7 + float(i)))); fm = max(fm, (1.0 - smoothstep(0.0, 0.05, abs(di - rr - 0.42 - 0.1 * sin(uT * 1.1 + float(i) * 2.0)))) * 0.45 * step(0.45, 0.5 + 0.5 * sin(an * 4.0 - uT * 0.5))); }
+        for(int i = 0; i < 12; i++){ vec2 q = p - uIsl[i]; float di = length(q), an = atan(q.y, q.x); float rr = 2.2 + 0.07 * sin(an * 5.0 + float(i) * 1.7) + 0.06 * sin(uT * 1.4 + float(i));
+          sh2 = max(sh2, 1.0 - smoothstep(1.7, 3.7, di)); fm = max(fm, (1.0 - smoothstep(0.0, 0.085, abs(di - rr))) * step(0.15, 0.5 + 0.5 * sin(an * 7.0 + uT * 0.7 + float(i)))); fm = max(fm, (1.0 - smoothstep(0.0, 0.05, abs(di - rr - 0.42 - 0.1 * sin(uT * 1.1 + float(i) * 2.0)))) * 0.45 * step(0.45, 0.5 + 0.5 * sin(an * 4.0 - uT * 0.5))); }
         c = mix(c, vec3(0.62, 0.96, 0.91), sh2 * 0.8); c = mix(c, vec3(1.0), fm * 0.85);
         float sd = (1.0 - smoothstep(uStorm.z * 0.25, uStorm.z, length(p - uStorm.xy))) * uStorm.w; c = mix(c, vec3(0.17, 0.2, 0.42), sd); c *= 1.0 - uDark * 0.4;
         diffuseColor.rgb = c;`); };
@@ -64,41 +66,21 @@ export function kurk(cv, PELE){
     for(let i = 0; i < 6; i++){ const a = i / 6 * PI * 2 + 0.3, l = mesh(new THREE.SphereGeometry(0.3, 8, 6), i % 2 ? leaf : grassD, top, Math.cos(a) * 0.26, 0, Math.sin(a) * 0.26); l.scale.set(1, 0.22, 0.45); l.rotation.y = -a; l.rotation.z = -0.5; } mesh(new THREE.SphereGeometry(0.07, 6, 5), mat("#7a4a22"), g, lean * 0.3, 0.95, 0.05); return top; }
   const haloT = ctex(128, 128, g => { const q = g.createRadialGradient(64, 64, 2, 64, 64, 62); q.addColorStop(0, "rgba(255,250,200,1)"); q.addColorStop(0.3, "rgba(255,225,110,.55)"); q.addColorStop(1, "rgba(255,210,80,0)"); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
   const spindT = ctex(64, 256, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, "rgba(255,244,170,.95)"); q.addColorStop(1, "rgba(255,244,170,0)"); g.fillStyle = q; g.beginPath(); g.moveTo(w * 0.42, 0); g.lineTo(w * 0.58, 0); g.lineTo(w, h); g.lineTo(0, h); g.fill(); });
-  const ISL = [], palmes = [];
-  POS.forEach((p, i) => {
-    const g = grp(sc, p[0], 0, p[1]), sd = i * 1.7 + 0.4; g.rotation.y = -i * 30 * D2R;                       /* salos „priekis“ (+z) žiūri į rato centrą */
-    mesh(slab(ring(1.24, 0.07, sd), 0.2, 0.07, 3), sand, g, 0, -0.02, 0); mesh(slab(ring(0.88, 0.09, sd + 1), 0.16, 0.06, 3), i % 3 ? grass : grassD, g, 0.05, 0.14, -0.05);
-    /* švyturys */
-    const L = grp(g, 0, 0.3, -0.12); L.scale.setScalar(1.08); const cm = mat("#aab0bf", { roughness: 0.6 }), lm = mat("#727888", { emissive: "#000000", emissiveIntensity: 1.2, roughness: 0.4 });
-    mesh(new THREE.CylinderGeometry(0.36, 0.42, 0.16, 16), rock, L, 0, 0.08, 0); mesh(new THREE.CylinderGeometry(0.22, 0.33, 1.5, 18), white, L, 0, 0.9, 0);
-    mesh(new THREE.CylinderGeometry(0.262, 0.292, 0.3, 18), cm, L, 0, 0.55, 0); mesh(new THREE.CylinderGeometry(0.228, 0.25, 0.26, 18), cm, L, 0, 1.2, 0);
-    mesh(new THREE.BoxGeometry(0.12, 0.22, 0.05), navy, L, 0, 0.3, 0.325); mesh(new THREE.BoxGeometry(0.08, 0.12, 0.05), navy, L, 0, 0.9, 0.262);
-    mesh(new THREE.CylinderGeometry(0.33, 0.3, 0.07, 18), navy, L, 0, 1.68, 0); for(let k = 0; k < 8; k++){ const a = k / 8 * PI * 2; mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.16, 5), navy, L, Math.cos(a) * 0.3, 1.79, Math.sin(a) * 0.3, false); } mesh(new THREE.TorusGeometry(0.3, 0.012, 5, 20), navy, L, 0, 1.87, 0, false).rotation.x = PI / 2;
-    mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.3, 12), lm, L, 0, 1.86, 0, false); mesh(new THREE.ConeGeometry(0.27, 0.3, 14), cm, L, 0, 2.16, 0); mesh(new THREE.SphereGeometry(0.05, 8, 6), gold, L, 0, 2.33, 0);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloT, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending })); halo.position.set(0, 1.86, 0); halo.scale.setScalar(1.7); L.add(halo);
-    const sp = grp(L, 0, 1.86, 0); for(const k of [1, -1]) for(const vert of [0, 1]){ const b = new THREE.Mesh(new THREE.PlaneGeometry(vert ? 0.9 : 1.5, 3.4), new THREE.MeshBasicMaterial({ map: spindT, transparent: true, opacity: 0, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, fog: false })); b.rotation.order = "YXZ"; b.rotation.x = k * PI / 2; b.rotation.y = 0; if(vert) b.rotation.z = PI / 2; b.position.z = -k * 1.7; sp.add(b); }
-    palmes.push(palm(g, 0.62, 0.3, 0.85 + (i % 3) * 0.1, 1)); if(i % 2 === 0) palmes.push(palm(g, -0.62, -0.35, 0.7, -1));
-    if(i % 3 === 1){ const h = grp(g, -0.55, 0.3, 0.42); h.scale.setScalar(1.1); h.rotation.y = 0.5; mesh(rbox(0.42, 0.32, 0.36, 0.03), white, h, 0, 0.16, 0); const rf = mesh(new THREE.ConeGeometry(0.36, 0.26, 4), cm, h, 0, 0.45, 0); rf.rotation.y = PI / 4; mesh(new THREE.BoxGeometry(0.1, 0.17, 0.02), mat("#7a4a22"), h, 0, 0.1, 0.19, false); }
-    if(i % 4 === 2){ mesh(new THREE.SphereGeometry(0.22, 8, 6), grassD, g, -0.5, 0.42, 0.5); mesh(new THREE.SphereGeometry(0.16, 8, 6), leaf, g, -0.25, 0.4, 0.62); }
-    for(let k = 0; k < 3; k++){ const a = sd + k * 2.2, rk = mesh(new THREE.DodecahedronGeometry(0.14 + (k % 2) * 0.08, 0), rock, g, Math.cos(a) * 1.18, 0.08, Math.sin(a) * 1.18); rk.rotation.set(a, a * 2, 0); }
-    /* vėliavėlė */
-    const fg = grp(g, 0.28, 0.3, 0.6), fm = mat("#b9bfcc", { emissive: "#000000", emissiveIntensity: 0.3 }); mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.95, 6), mat("#8a5a2e"), fg, 0, 0.475, 0); const fl = mesh(new THREE.BoxGeometry(0.46, 0.28, 0.03), fm, fg, 0.25, 0.78, 0); mesh(new THREE.SphereGeometry(0.045, 8, 6), gold, fg, 0, 0.97, 0);
-    ISL.push({ g, cm, lm, halo, sp, fm, fl, lit: false, k: 0, spal: new THREE.Color(HUE[i]) });
-  });
+  const SAL = salynas({ THREE, sc, mat, mesh, grp, slab, ring, rbox, ctex, POS, HUE, haloT, spindT }), ISL = SAL.ISL, palmes = [];
   const PILKA = new THREE.Color("#aab0bf"), GELT = new THREE.Color("#fff3a0"), TAMSI = new THREE.Color("#727888");
-  function svytRodyk(I){ const k = I.k; I.cm.color.copy(PILKA).lerp(I.spal, k); I.lm.color.copy(TAMSI).lerp(GELT, k); I.lm.emissive.setRGB(1 * k, 0.82 * k, 0.25 * k); I.halo.material.opacity = 0.95 * k; I.sp.children.forEach(b => b.material.opacity = 0.34 * k); }
+  function svytRodyk(I){ const k = I.k; I.cm.color.copy(I.c0 || PILKA).lerp(I.spal, k); I.lm.color.copy(TAMSI).lerp(GELT, k); I.lm.emissive.setRGB(1 * k, 0.82 * k, 0.25 * k); I.halo.material.opacity = 0.95 * k; I.sp.children.forEach(b => b.material.opacity = 0.34 * k); }
   function svyturys(i, on, anim){ const I = ISL[i]; I.lit = !!on; if(!anim){ I.k = on ? 1 : 0; svytRodyk(I); return Promise.resolve(); } const k0 = I.k; return tw(0.9, u => { I.k = lerp(k0, on ? 1 : 0, u); svytRodyk(I); I.halo.scale.setScalar(1.7 + Math.sin(u * PI) * 2.2); }, "o"); }
   function veliava(i, sp){ const I = ISL[i]; I.fm.color.set(sp || "#b9bfcc"); I.fm.emissive.set(sp || "#000000"); }
 
   /* pasirinktos salos žiedai ir kurso taškeliai */
-  const ziedai = [[1.62, 1], [2.0, 0.5]].map(([rad, op]) => { const m = new THREE.Mesh(new THREE.RingGeometry(rad, rad + 0.17, 48), basic("#ff8a2a", { transparent: true, opacity: op, depthWrite: false, fog: false })); m.rotation.x = -PI / 2; m.position.y = 0.12; m.visible = false; m.userData.op = op; sc.add(m); return m; });
+  const ziedai = [[2.25, 1], [2.65, 0.5]].map(([rad, op]) => { const m = new THREE.Mesh(new THREE.RingGeometry(rad, rad + 0.17, 48), basic("#ff8a2a", { transparent: true, opacity: op, depthWrite: false, fog: false })); m.rotation.x = -PI / 2; m.position.y = 0.12; m.visible = false; m.userData.op = op; sc.add(m); return m; });
   const kursas = Array.from({ length: 14 }, () => { const m = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), basic("#ff8a2a", { transparent: true, opacity: 0.95, depthWrite: false })); m.rotation.x = -PI / 2; m.visible = false; sc.add(m); return m; });
   let zym = { i: -1, sp: "#ff8a2a" };
   function zymek(i, sp){ zym = { i: i == null ? -1 : i, sp: sp || "#ff8a2a" }; ziedai.forEach(m => { m.visible = zym.i >= 0; m.material.color.set(zym.sp); if(zym.i >= 0) m.position.set(POS[zym.i][0], 0.12, POS[zym.i][1]); });
     const rod = zym.i >= 0 && zym.i !== LV.i && !LV.plaukia; kursas.forEach((m, k) => { m.visible = rod; if(rod){ const q = kelias(LV.i, zym.i, (k + 1) / 15); m.position.set(q[0], 0.1, q[1]); m.material.color.set(zym.sp); } }); }
 
   /* ---------------- burlaivis „Harmonija“ ---------------- */
-  const ship = grp(sc, 0, 0, 0), SK = 1.45; ship.scale.setScalar(SK); const korp = grp(ship);
+  const ship = grp(sc, 0, 0, 0), SK = 0.62; ship.scale.setScalar(SK); const korp = grp(ship);
   const hullPts = (k, b) => [[-0.42 * k, -1.02 * b], [0.42 * k, -1.02 * b], [0.52 * k, -0.3 * b], [0.46 * k, 0.45 * b], [0.22 * k, 0.95 * b], [0, 1.22 * b], [-0.22 * k, 0.95 * b], [-0.46 * k, 0.45 * b], [-0.52 * k, -0.3 * b]], flip = pts => pts.map(p => [p[0], -p[1]]);
   mesh(slab(flip(hullPts(0.86, 0.96)), 0.3, 0.05, 2), mat("#b9433a", { roughness: 0.6 }), korp, 0, -0.08, 0); mesh(slab(flip(hullPts(1, 1)), 0.26, 0.05, 2), mat("#e5584d", { roughness: 0.6 }), korp, 0, 0.16, 0);
   mesh(slab(flip(hullPts(1.05, 1.02)), 0.08, 0.03, 2), mat("#fff3d6", { roughness: 0.7 }), korp, 0, 0.4, 0); mesh(slab(flip(hullPts(0.9, 0.95)), 0.03, 0, 1), mat("#e2b477", { roughness: 0.9 }), korp, 0, 0.47, 0, false);
@@ -118,10 +100,7 @@ export function kurk(cv, PELE){
   mesh(rbox(0.26, 0.22, 0.26, 0.03), mat("#dba765"), korp, -0.2, 0.6, 0.72); mesh(new THREE.TorusGeometry(0.1, 0.035, 6, 14), mat("#e8d5a8"), korp, 0.22, 0.52, 0.62).rotation.x = PI / 2;
   mesh(new THREE.SphereGeometry(0.06, 10, 8), mat("#fff3a0", { emissive: "#ffd84a", emissiveIntensity: 1 }), korp, 0, 0.78, 1.42, false);
   /* kapitonas peliukas */
-  const pm = PELE.make(THREE, { shirt: "#27408b", stripe: "#ffd23f", shorts: "#fff3d6", shoe: "#e5484d", hat: "cap", hatC: "#ffffff", scarf: "#e5484d" }); pm.traverse(x => { if(x.isMesh) x.castShadow = true; });
-  pm.position.set(0.05, 0.49, -0.84); pm.scale.setScalar(1.3); korp.add(pm);
-  { const hd = pm.userData.rig.head; const band = new THREE.Mesh(new THREE.CylinderGeometry(0.213, 0.213, 0.05, 24), mat("#16304a")); band.position.y = 0.125; band.scale.set(1.06, 1, 1.02); hd.add(band); const em = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat("#ffd23f", { metalness: 0.3 })); em.position.set(0, 0.16, 0.2); hd.add(em);
-    const vz = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.128, 0.022, 20), mat("#16304a")); vz.position.set(0, 0.116, 0.19); vz.scale.z = 0.9; vz.rotation.x = 0.1; hd.add(vz); }
+  const pm = pingvinas(THREE); pm.position.set(0.02, 0.47, -0.86); pm.scale.setScalar(1.0); korp.add(pm);
   /* putos prie laivo */
   const foamT = ctex(128, 128, g => { const q = g.createRadialGradient(64, 64, 4, 64, 64, 62); q.addColorStop(0, "rgba(255,255,255,1)"); q.addColorStop(0.6, "rgba(255,255,255,.7)"); q.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = q; g.fillRect(0, 0, 128, 128); });
   const putos = []; const foam = (x, z, rx, rz, op, jud) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(rx * 2, rz * 2), new THREE.MeshBasicMaterial({ map: foamT, transparent: true, opacity: op, depthWrite: false })); m.rotation.x = -PI / 2; m.position.set(x, 0.03, z); ship.add(m); putos.push({ m, op, jud }); };
@@ -170,11 +149,12 @@ export function kurk(cv, PELE){
   const K = { tx: 0, ty: 0, tz: 0, d: 40, el: 52 * D2R, az: 0, g: null, rh: 9.4, rv: 8, fov: 32 };
   const fit = g => { const tg = Math.tan((g.fov || 32) / 2 * D2R); return Math.max(g.rh / (tg * S.vis.w / S.H), g.rv / (tg * S.vis.h / S.H)); };
   function kamTikslas(mode, o){ o = o || {}; let g;
-    if(mode === "apzv") g = { tx: 0, ty: 0.3, tz: 0.35, el: 54 * D2R, az: 0, rh: 9.35, rv: 9.1 * Math.sin(54 * D2R) + 1.0 };
-    else if(mode === "apzvF") g = { tx: 0, ty: 0.3, tz: -2.4, el: 54 * D2R, az: 0, rh: 9.45, rv: 11.4 };
-    else if(mode === "ratas") g = { tx: 0, ty: 0.6, tz: 0, el: 34 * D2R, az: o.az == null ? K.az + 0.6 : o.az, rh: 9.6, rv: 7.2 };
+    if(mode === "apzv") g = { tx: 0, ty: 0.3, tz: 0.4, el: 54 * D2R, az: 0, rh: 10.9, rv: 10.6 * Math.sin(54 * D2R) + 1.3 };
+    else if(mode === "apzvF") g = { tx: 0, ty: 0.3, tz: -2.8, el: 54 * D2R, az: 0, rh: 11.0, rv: 13.3 };
+    else if(mode === "pasir"){ const th = o.i * 30 * D2R, rad = RS * 0.74; g = { tx: Math.sin(th) * rad, ty: 0.9, tz: -Math.cos(th) * rad, el: 36 * D2R, az: -th, fov: 40, rh: 5.0, rv: 3.7 }; }
+    else if(mode === "ratas") g = { tx: 0, ty: 0.6, tz: 0, el: 34 * D2R, az: o.az == null ? K.az + 0.6 : o.az, rh: 11.2, rv: 8.4 };
     else { const i = o.i == null ? LV.i : o.i, th = Math.max(0, i) * 30 * D2R, kr = o.kr || (Math.abs(kampSk(K.az, -th - 0.62)) < Math.abs(kampSk(K.az, -th + 0.62)) ? -1 : 1), az = -th + kr * 0.62, rad = i < 0 ? 0 : mode === "svyt" ? RS - 0.2 : mode === "laivas" ? RD + 0.1 : (RS + RD) / 2 + 0.15;
-      g = { tx: Math.sin(th) * rad, ty: mode === "svyt" ? 1.5 : 1.25, tz: -Math.cos(th) * rad, el: (mode === "svyt" ? 20 : 25) * D2R, az, fov: 48, rh: mode === "arti" ? 2.95 : mode === "svyt" ? 2.5 : 2.3, rv: mode === "arti" ? 3.15 : mode === "svyt" ? 2.6 : 2.5 }; }
+      g = { tx: Math.sin(th) * rad, ty: mode === "svyt" ? 2.0 : mode === "laivas" ? 0.55 : 1.2, tz: -Math.cos(th) * rad, el: (mode === "svyt" ? 18 : mode === "laivas" ? 14 : 22) * D2R, az, fov: 46, rh: mode === "arti" ? 3.0 : mode === "svyt" ? 3.0 : 1.35, rv: mode === "arti" ? 2.9 : mode === "svyt" ? 4.0 : 1.25 }; }
     g.fov = g.fov || 32; g.az = K.az + kampSk(K.az, g.az); K.g = Object.assign(g, o.g || {}); if(o.staigiai){ Object.assign(K, { tx: g.tx, ty: g.ty, tz: g.tz, el: g.el, az: g.az, fov: g.fov, rh: g.rh, rv: g.rv, d: fit(g) }); } K.mode = mode; }
   function kamStatyk(){ const ce = Math.cos(K.el); cam.aspect = S.W / S.H; cam.fov = K.fov; cam.position.set(K.tx + Math.sin(K.az) * ce * K.d, K.ty + Math.sin(K.el) * K.d, K.tz + Math.cos(K.az) * ce * K.d); cam.lookAt(K.tx, K.ty, K.tz);
     const dx = S.vis.x + S.vis.w / 2 - S.W / 2, dy = S.vis.y + S.vis.h / 2 - S.H / 2; if(Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) cam.setViewOffset(S.W, S.H, -dx, -dy, S.W, S.H); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
@@ -182,7 +162,7 @@ export function kurk(cv, PELE){
   const v3 = new THREE.Vector3();
   function proj(x, y, z){ v3.set(x, y, z).project(cam); return { x: (v3.x + 1) / 2 * S.W, y: (1 - v3.y) / 2 * S.H, ok: v3.z < 1 }; }
   /* salos žymos vieta ekrane: po sala (ekrano apačios kryptimi) */
-  function zyma(i){ const a = K.az, p = POS[i], q = proj(p[0] + Math.sin(a) * 1.5, 0.05, p[1] + Math.cos(a) * 1.5), c = proj(p[0], 0.9, p[1]); return { x: q.x, y: q.y, cx: c.x, cy: c.y }; }
+  function zyma(i){ const a = K.az, p = POS[i], q = proj(p[0] + Math.sin(a) * 2.25, 0.05, p[1] + Math.cos(a) * 2.25), c = proj(p[0], 1.2, p[1]); return { x: q.x, y: q.y, cx: c.x, cy: c.y }; }
 
   /* ---------------- kadras ---------------- */
   const disP = { kamp: 0, rad: 24, y: 6.5 };
@@ -196,12 +176,10 @@ export function kurk(cv, PELE){
     bures.forEach(b => { const a = b.m.geometry.attributes.position, p0 = b.p0; for(let i = 0; i < a.count; i++){ const x = p0[i * 3], y = p0[i * 3 + 1], k = Math.sin((x / b.w + 0.5) * PI) * Math.sin((y / b.h + 0.5) * PI); a.array[i * 3 + 2] = k * (0.1 + 0.07 * S.greitis + 0.03 * Math.sin(t * 3 + y * 3) + 0.05 * A) * b.k; } a.needsUpdate = true; });
     vimp.rotation.y = Math.sin(t * 5) * 0.35; vairas.rotation.z = LV.plaukia ? Math.sin(t * 2.2) * 0.7 : Math.sin(t * 0.8) * 0.08;
     putos.forEach((f, i) => { f.m.material.opacity = f.op * (f.jud ? clamp(S.greitis * 1.1, 0, 1) : 0.45 + 0.25 * S.greitis) * (0.8 + 0.2 * Math.sin(t * 6 + i)); });
-    pedT += dt; if(LV.plaukia && pedT > 0.07){ pedT = 0; const q = pedsakas[pedI = (pedI + 1) % pedsakas.length]; q.a = 0; q.m.visible = true; q.m.position.set(LV.x - Math.sin(LV.ry) * 1.5 + (Math.random() - 0.5) * 0.3, 0.06, LV.z - Math.cos(LV.ry) * 1.5 + (Math.random() - 0.5) * 0.3); }
-    pedsakas.forEach(q => { if(q.a < 2.2){ q.a += dt; const k = q.a / 2.2; q.m.scale.setScalar(0.5 + k * 1.3); q.m.material.opacity = 0.75 * (1 - k); if(k >= 1) q.m.visible = false; } });
+    pedT += dt; if(LV.plaukia && pedT > 0.07){ pedT = 0; const q = pedsakas[pedI = (pedI + 1) % pedsakas.length]; q.a = 0; q.m.visible = true; q.m.position.set(LV.x - Math.sin(LV.ry) * 0.7 + (Math.random() - 0.5) * 0.15, 0.06, LV.z - Math.cos(LV.ry) * 0.7 + (Math.random() - 0.5) * 0.15); }
+    pedsakas.forEach(q => { if(q.a < 2.2){ q.a += dt; const k = q.a / 2.2; q.m.scale.setScalar(0.25 + k * 0.7); q.m.material.opacity = 0.75 * (1 - k); if(k >= 1) q.m.visible = false; } });
     /* peliukas */
-    const rig = pm.userData.rig; PELE.animate(pm, S.pele === "vairas" ? "idle" : S.pele === "liudi" ? "idle" : S.pele, t);
-    if(S.pele === "vairas"){ const [La, Ra] = rig.arms; La.sh.rotation.set(-1.15, 0, -0.25 + Math.sin(t * 2.2) * 0.12); La.el.rotation.set(-0.35, 0, 0); Ra.sh.rotation.set(-1.15, 0, 0.25 + Math.sin(t * 2.2) * 0.12); Ra.el.rotation.set(-0.35, 0, 0); rig.head.rotation.set(-0.08, Math.sin(t * 0.9) * 0.2, 0); }
-    if(S.pele === "liudi"){ rig.head.rotation.set(0.32, Math.sin(t * 7) * 0.22, 0); rig.torso.rotation.x = 0.12; }
+    pm.userData.anim(S.pele, t); SAL.anim(t, A);
     { const tiks = S.pele === "vairas" ? 0 : Math.atan2(cam.position.x - ship.position.x, cam.position.z - ship.position.z) - LV.ry; pm.rotation.y += kampSk(pm.rotation.y, tiks) * (1 - Math.exp(-dt * 6)); }
     /* švyturiai */
     ISL.forEach((I, i) => { if(I.k > 0.01){ I.sp.rotation.y = t * 1.3 + i; I.halo.material.opacity = I.k * (0.8 + 0.15 * Math.sin(t * 3 + i)); } I.fl.rotation.y = 0.25 + Math.sin(t * 4 + i) * 0.25; });
@@ -209,7 +187,7 @@ export function kurk(cv, PELE){
     if(zym.i >= 0) ziedai.forEach((m, k) => { const s = 1 + Math.sin(t * 4 - k * 0.9) * 0.06; m.scale.set(s, s, 1); m.material.opacity = m.userData.op * (0.75 + 0.25 * Math.sin(t * 4 - k)); });
     /* Disonansas artėja iš už salų rato, laivo kryptimi */
     const lk = Math.atan2(LV.x, -LV.z); if(S.finK == null) disP.kamp += kampSk(disP.kamp, lk + S.audraKamp) * (1 - Math.exp(-dt * 0.9));
-    const fk = S.finK, radT = fk != null ? lerp(11.3, 10.1, fk) + (S.bosas ? 0.6 : 0) : S.draug ? 12.5 : lerp(23, 6.2, A) - (A > 0.98 ? 2.2 : 0), yT = fk != null ? 2.7 + (S.bosas ? 0.4 : 0) : S.draug ? 6.2 : lerp(7.2, 4.3, A) + (S.bosas ? 0.9 : 0); if(fk != null && !S.finBuvo){ disP.rad = radT + 2.5; disP.y = yT + 0.6; disP.kamp = 0; } S.finBuvo = fk != null; disP.rad = lerp(disP.rad, radT, 1 - Math.exp(-rdt * 1.4)); disP.y = lerp(disP.y, yT, 1 - Math.exp(-rdt * 1.4));
+    const fk = S.finK, radT = fk != null ? lerp(13.2, 12.0, fk) + (S.bosas ? 0.6 : 0) : S.draug ? 14.5 : lerp(24, 7.4, A) - (A > 0.98 ? 2.2 : 0), yT = fk != null ? 2.7 + (S.bosas ? 0.4 : 0) : S.draug ? 6.2 : lerp(7.2, 4.3, A) + (S.bosas ? 0.9 : 0); if(fk != null && !S.finBuvo){ disP.rad = radT + 2.5; disP.y = yT + 0.6; disP.kamp = 0; } S.finBuvo = fk != null; disP.rad = lerp(disP.rad, radT, 1 - Math.exp(-rdt * 1.4)); disP.y = lerp(disP.y, yT, 1 - Math.exp(-rdt * 1.4));
     if(fk != null) disP.kamp += kampSk(disP.kamp, 0.12 * Math.sin(t * 0.35)) * (1 - Math.exp(-dt * 2.5));
     DIS.position.set(Math.sin(disP.kamp) * disP.rad, disP.y + Math.sin(t * 0.9) * 0.18, -Math.cos(disP.kamp) * disP.rad); DIS.rotation.y = Math.atan2(cam.position.x - DIS.position.x, cam.position.z - DIS.position.z);
     const ds = S.finK != null ? (S.bosas ? 1.4 : 1.0) * (1 + 0.22 * S.finK) : (S.bosas ? 1.65 : 1.05) * (0.8 + 0.3 * A) * (S.draug ? 0.85 : 1); DIS.scale.setScalar(lerp(DIS.scale.x, ds, 1 - Math.exp(-dt * 2)) * 1); DIS.scale.y = DIS.scale.x * (1 + Math.sin(t * 2.3) * 0.03);
@@ -233,13 +211,14 @@ export function kurk(cv, PELE){
   }
   function zaibas(){ zaib.visible = true; zaib.rotation.z = (Math.random() - 0.5) * 0.5; setTimeout(() => { zaib.visible = false; }, 110); setTimeout(() => { zaib.visible = true; }, 190); setTimeout(() => { zaib.visible = false; }, 330); }
   /* istorijos kadrai ir meniu paveikslėliai: scena perpiešiama į paveikslėlį */
-  function foto(tip, W, H){
+  function foto(tip, W, H, o){ o = o || {};
     const st = { W: S.W, H: S.H, vis: S.vis, K: Object.assign({}, K), audra: S.audra, audraR: S.audraR, pele: S.pele, lit: ISL.map(I => I.k), lv: LV.i, dis: Object.assign({}, disP), tems: S.tems, dark: UN.uDark.value, bos: S.bosas };
     r.setPixelRatio(1); S.W = W; S.H = H; S.vis = { x: 0, y: 0, w: W, h: H }; r.setSize(W, H, false); S.bosas = false;
     const visi = on => ISL.forEach(I => { I.k = on ? 1 : 0; svytRodyk(I); });
-    if(tip === 1){ visi(true); S.audra = S.audraR = 0; disP.rad = 60; statyk(4); S.pele = "vairas"; kamTikslas("ratas", { az: 0.35, staigiai: 1, g: { el: 30 * D2R, rh: 8.6, rv: 5.2 } }); S.tems = 0; UN.uDark.value = 0; }
-    if(tip === 2){ visi(false); S.audra = S.audraR = 1; S.bosas = true; statyk(1); disP.kamp = 0.15; disP.rad = 1.5; disP.y = 5.2; S.pele = "liudi"; kamTikslas("ratas", { az: 0.25, staigiai: 1, g: { el: 24 * D2R, rh: 8.4, rv: 5.4, ty: 1.6 } }); S.tems = 1; UN.uDark.value = 1; }
-    if(tip === 3){ visi(false); S.audra = S.audraR = 0.25; statyk(0); disP.kamp = 0.9; disP.rad = 19; S.pele = "cheer"; kamTikslas("laivas", { i: 0, kr: 1, staigiai: 1, g: { rh: 2.5, rv: 2.3 } }); S.tems = 0.15; UN.uDark.value = 0.15; }
+    if(tip === 1){ visi(true); S.audra = S.audraR = 0; disP.rad = 60; statyk(4); S.pele = "vairas"; kamTikslas("ratas", { az: 0.35, staigiai: 1, g: { el: 30 * D2R, rh: 10.2, rv: 6.2 } }); S.tems = 0; UN.uDark.value = 0; }
+    if(tip === 2){ visi(false); S.audra = S.audraR = 1; S.bosas = true; statyk(1); disP.kamp = 0.15; disP.rad = 1.5; disP.y = 5.2; S.pele = "liudi"; kamTikslas("ratas", { az: 0.25, staigiai: 1, g: { el: 24 * D2R, rh: 10.0, rv: 6.4, ty: 1.8 } }); S.tems = 1; UN.uDark.value = 1; }
+    if(tip === 3){ visi(false); S.audra = S.audraR = 0.25; statyk(0); disP.kamp = 0.9; disP.rad = 19; S.pele = "cheer"; kamTikslas("laivas", { i: 0, kr: 1, staigiai: 1, g: { rh: 1.7, rv: 1.6 } }); S.tems = 0.15; UN.uDark.value = 0.15; }
+    if(tip === 4){ visi(false); const I = ISL[o.i]; I.k = o.lit ? 1 : 0; svytRodyk(I); S.audra = S.audraR = 0; disP.rad = 60; statyk(o.i); S.pele = o.lit ? "cheer" : "idle"; kamTikslas("svyt", { i: o.i, kr: 1, staigiai: 1, g: { rh: 2.3, rv: 2.7, ty: 1.75, el: 17 * D2R } }); S.tems = 0; UN.uDark.value = 0; }
     S.t += tip * 1.37; DIS.scale.setScalar((S.bosas ? 1.65 : 1.05) * (0.8 + 0.3 * S.audra)); kadras(0.001); kadras(0.001);
     const url = cv.toDataURL("image/jpeg", 0.86);
     r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); S.W = st.W; S.H = st.H; S.vis = st.vis; r.setSize(st.W, st.H, false); Object.assign(K, st.K); S.audra = st.audra; S.audraR = st.audraR; S.pele = st.pele; S.tems = st.tems; UN.uDark.value = st.dark; S.bosas = st.bos; Object.assign(disP, st.dis); ISL.forEach((I, i) => { I.k = st.lit[i]; svytRodyk(I); }); statyk(st.lv);
