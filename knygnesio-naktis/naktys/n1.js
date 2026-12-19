@@ -79,7 +79,7 @@ export function kurk(){
   return { g, H, mok, gaud: { x0: GX, T: GT, kl: KL },
     dangus: { virs: 0x0b1432, vid: 0x1b2d5c, hor: 0x5a70a6, rukas: 0x3b4e7c, rN: 15, rF: 86, pusD: 0x9db4ff, pusZ: 0x2c3654, pusI: 1.3, svSp: 0xd6e2ff, svI: 1.55, menD: [-.45, .78, .5] },
     lapai: { sp: [0xe8b23a, 0xd98a2a, 0xc9a03a, 0xb8642a], daz: 3 }, rukai: 10, rukSp: 0x9db2e0, spind: 5,
-    vieta: (tipas, i) => kurkVieta(tipas, i, {}),
+    vieta: (tipas, i, n) => kurkVieta(tipas, i, { n }),
     kadras(dt, t){ blz.forEach((b, q) => { b.material.opacity = .25 + .3 * Math.abs(Math.sin(t * 1.3 + q * 1.7)); }); },
     dispose(){ ismesk(g); mok.valyk(); } };
 }

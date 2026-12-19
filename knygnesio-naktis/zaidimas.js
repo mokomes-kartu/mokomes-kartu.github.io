@@ -6,12 +6,13 @@ import { kurk } from "./scena.js";
 const MK = window.MK, T = window.KN_T, V = window.KN_VAR, SL = window.KN_SL, Z = T.z, F = T.fin, GAME = "knygnesio-naktis", SAUG = "kn-duom";
 const $ = id => document.getElementById(id), esc = MK.esc, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const fmt = (s, o) => String(s).replace(/\{(\w+)\}/g, (m, k) => o && o[k] != null ? o[k] : m);
-const TASKAI = { uz: 100, uzuom: 50, greit: 25, nep: 20, fin: 200, finMin: 50, bos: 300, bosMin: 80, finKl: 30 };
+const TASKAI = { uz: 100, uzuom: 50, greit: 25, nep: 20, fin: 200, finMin: 50, bos: 300, bosMin: 80, finKl: 30, elem: 10, ausra: 40 };
 const store = () => Object.assign({ iv: {}, seen: {}, ist: 0, uzd: 0, rek: {}, leid: {} }, MK.get(SAUG, {}));
 let C = store();
 const DBG = { k: 1, planas: null, laik: false };          /* laiko greitis, priverstinis planas ir laikymas (testams) */
 let S = { st: "meniu" }, SC = null, ZAID = false;
 const atrakinta = n => n === 1 || !!C.iv[n - 1];
+const patT = t => S.n === 6 && t === "zandaras" ? T.pat.kareivis : T.pat[t];        /* 1918 m. – vokiečių kareivis */
 const leidinys = n => { const r = V.R()[n]; return r && r.leidinys; };
 const KNSP = ["#b5523a", "#3f6e9e", "#5a7a3a", "#7a4a8a", "#b07a1a", "#8a2a3a"];
 const IK = {
@@ -23,7 +24,7 @@ const IK = {
 
 /* =====================================================================  scena ir ciklas  ===================================================================== */
 function tusciaScena(){ const w = () => new Promise(r => setTimeout(r, 200)), f = () => {};
-  return { krastas: () => Promise.resolve(), dydis: f, kadras: f, atkarpa: w, pozicija: f, morta: f, sviesa: f, pastebeta: w, patikra: w, "artėja": f, sekme: w, klaida: w, gaudynes: f, sokti: w, pristatyta: w, leidinys: w, foto: () => "" }; }
+  return { krastas: () => Promise.resolve(), dydis: f, kadras: f, atkarpa: w, pozicija: f, morta: f, sviesa: f, kliutys: f, atgal: w, pastebeta: w, patikra: w, "artėja": f, sekme: w, klaida: w, gaudynes: f, sokti: w, pristatyta: w, leidinys: w, foto: () => "" }; }
 function scn(){ if(!SC){ try{ SC = kurk($("cv")); }catch(e){ SC = tusciaScena(); } } return SC; }
 const platus = () => matchMedia("(min-width:900px) and (min-height:520px)").matches;
 let dydisPask = "";
@@ -50,10 +51,12 @@ const sfx = (k, a) => { try{ if(MK.sfx[k]) MK.sfx[k](a); else if(k === "svilpuka
 const wait = ms => new Promise(r => setTimeout(r, ms / DBG.k));
 
 /* =====================================================================  valdymas: laikymas  ===================================================================== */
-const IN = { ptr: new Set(), klav: new Set() }, EJ = [" ", "arrowup", "w"];
+const IN = { ptr: new Set(), klav: new Set(), veik: false }, EJ = [" ", "arrowright", "d"], VK = ["arrowup", "w", "e"];      /* eiti: tarpas, →, D; veiksmas: ↑, W, E */
+const slinkSt = () => S.st === "slink" || S.st === "pastebeta" || S.st === "atgal" || S.st === "krauna";
 const laikoma = () => !S.pauze && (IN.ptr.size > 0 || IN.klav.size > 0 || DBG.laik);
 $("zaid").addEventListener("pointerdown", e => {
   if(!ZAID) return; const t = e.target;
+  if(t.closest("#bVeik")){ e.preventDefault(); if(S.st === "slink"){ IN.veik = true; MK.unlock && MK.unlock(); } return; }
   if(t === $("cv") || t.closest("#bEik")){ IN.ptr.add(e.pointerId); try{ t.setPointerCapture(e.pointerId); }catch(er){} e.preventDefault(); if(S.st === "slink") MK.unlock && MK.unlock(); }
 });
 const atleisk = e => { IN.ptr.delete(e.pointerId); };
@@ -72,24 +75,55 @@ function zinute(t, cls){ const e = $("msg"); e.textContent = t; e.className = "m
 function blyksnis(id){ const b = $(id); b.classList.remove("r"); void b.offsetWidth; b.classList.add("r"); }
 /* tako juosta (žibintų ruožai, mėnulio aikštelės, Morta) */
 const JX = (a) => `calc(10px + (100% - 32px) * ${a.toFixed(4)})`;
+const JW = (a, b) => `left:${JX(a)};width:calc((100% - 32px) * ${Math.max(0.006, b - a).toFixed(4)})`;
 function juostaKurk(A){
-  $("juo").innerHTML = `<div class="jt"></div>` + A.atviros.map(o => `<i class="ja" style="left:${JX(o[0])};width:calc((100% - 32px) * ${(o[1] - o[0]).toFixed(4)})"></i>`).join("") +
-    A.sviesos.map(z => `<i class="jz" data-id="${z.id}" style="left:${JX(z.a)};width:calc((100% - 32px) * ${(z.b - z.a).toFixed(4)})"></i>`).join("") + `<i class="jm" id="jM"></i>` + IK.namas;
-  $("juo").title = Z.juostaZ; S.jc = {};
+  const kl = (A.kl || []).map(k => {
+    if(k.t === "sok") return `<i class="jk js ${k.v === "properša" ? "jsp" : k.v === "tarpas" ? "jst" : ""}" style="${JW(k.a, k.b)}"></i>`;
+    if(k.t === "led") return `<i class="jk jl ${k.v}" style="${JW(k.a, k.b)}"></i>`;
+    if(k.t === "per") return `<i class="jk jp" data-k="${k.id}" style="${JW(k.a, k.b)}"></i>`;
+    if(k.t === "uzd") return `<i class="jk ju" data-k="${k.id}" style="${JW(k.a, k.b)}"></i>`;
+    if(k.t === "pat") return `<i class="jk jpr" style="${JW(k.a - k.w, k.b + k.w)}"></i>` + k.prieg.map(q => `<i class="jk jcv" style="${JW(q[0], q[1])}"></i>`).join("") + `<i class="jk jpd" data-k="${k.id}" style="${JW(0, k.w)}"></i>`;
+    if(k.t === "suk") return `<i class="jk jpr" style="${JW(k.a, k.b)}"></i><i class="jk jpd" data-k="${k.id}" style="${JW(0, k.w)}"></i>`;
+    if(k.t === "suo") return `<i class="jk jd" data-k="${k.id}" style="${JW(k.a, k.b)}"></i>`;
+    if(k.t === "vez") return `<i class="jk jv" data-k="${k.id}" style="left:${JX(k.a)}"></i>`;
+    if(k.t === "elem") return `<i class="jk je" data-k="${k.id}" style="left:${JX(k.a)}"></i>`;
+    return ""; }).join("");
+  $("juo").innerHTML = `<div class="jt"></div>` + A.atviros.map(o => `<i class="ja" style="${JW(o[0], o[1])}"></i>`).join("") +
+    A.sviesos.map(z => `<i class="jz${z.v === "langas" ? " jlang" : ""}" data-id="${z.id}" style="${JW(z.a, z.b)}"></i>`).join("") + kl + `<i class="jm" id="jM"></i>` + IK.namas + `<i class="jaus" id="jAus"></i>`;
+  $("juo").title = Z.juostaZ; S.jc = {}; S.jk = {}; ausra();
 }
+/* aušros juosta: kiek nakties laiko jau sunaudota */
+function ausra(){ const e = $("jAus"); if(!e || !S.ausB) return; const u = clamp(S.ausT / S.ausB, 0, 1), r = Math.round(u * 200) / 200; if(S.jc && S.jc.aus === r) return; if(S.jc) S.jc.aus = r; e.style.transform = `scaleX(${r})`; e.classList.toggle("vel", u >= 1); }
 function juosta(){
   if(!S.sl) return; const b = S.sl, jc = S.jc || (S.jc = {});
   b.sv.forEach(s => { if(jc[s.id] !== s.faze){ jc[s.id] = s.faze; const e = $("juo").querySelector(`.jz[data-id="${s.id}"]`); if(e) e.className = "jz " + s.faze; } });
-  const p = Math.round((S.pVis != null ? S.pVis : b.p) * 500) / 500, tp = !b.laik;
-  if(jc.p !== p || jc.tp !== tp){ jc.p = p; jc.tp = tp; const m = $("jM"); if(m){ m.style.left = JX(p); m.classList.toggle("tupi", tp); } }
+  const p = Math.round((S.pVis != null ? S.pVis : b.p) * 500) / 500, tp = !b.laik && !b.sok, nm = !!b.vez;
+  if(jc.p !== p || jc.tp !== tp || jc.nm !== nm){ jc.p = p; jc.tp = tp; jc.nm = nm; const m = $("jM"); if(m){ m.style.left = JX(p); m.classList.toggle("tupi", tp); m.classList.toggle("nemat", nm); } }
+  /* kitos kliūtys: fazės ir slenkančios šviesos dėmės */
+  const jk = S.jk || (S.jk = {});
+  b.A.kl.forEach(k => { const s = b.kl[k.id]; let c = null, x = null;
+    if(k.t === "per" || k.t === "uzd" || k.t === "suo") c = s.faze;
+    else if(k.t === "vez") c = s.naud ? "nera" : ""; else if(k.t === "elem") c = s.paimta ? "nera" : "";
+    else if(k.t === "pat" || k.t === "suk") x = (k.t === "pat" ? SL.patDeme(k, s) : SL.sukDeme(k, b.t)).map(q => Math.round(q * 400) / 400);
+    if(c == null && x == null) return; const rk = c != null ? c : x.join(); if(jk[k.id] === rk) return; jk[k.id] = rk; const e = $("juo").querySelector(`[data-k="${k.id}"]`); if(!e) return;
+    if(c != null){ e.classList.remove("ramu", "arteja", "vaziuoja", "atvira", "debesis", "reteja", "miega", "bunda", "budi", "grauzia", "nera"); if(c) e.classList.add(c); }
+    else e.style.cssText = JW(x[0], x[1]); });
+  ausra();
 }
+/* pavojaus užrašas ir spalva: perspeja / sviecia / aikstele – kaip anksčiau; pavoj – raudonai; gerai – žaliai */
+const PAV = { perspeja: ["sustok", "perspeja"], sviecia: ["sviecia", "sviecia"], aikstele: ["aikst", "aikstele"], ledas: ["ledas", "pavoj"], cerpes: ["cerpes", "pavoj"], kupstas: ["kupstas", "pavoj"],
+  patrulis: ["patrulisSl", "pavoj"], priedanga: ["priedanga", "gerai"], sargas: ["sargas", "perspeja"], suo: ["suoBudi", "pavoj"], roges: ["rogesSl", "pavoj"], traukinys: ["traukinysSl", "pavoj"],
+  atvira: ["atvira", "sviecia"], debesis: ["debesis", "gerai"], vezime: ["vezime", "gerai"], prie: ["prie", "perspeja"] };
 function eikMygtukas(){
-  const b = S.sl, e = $("bEik"); if(!b) return; const pv = SL.pavojus(b), l = b.laik, raktas = pv + "|" + l;
-  if(S.eikR === raktas) return; S.eikR = raktas;
-  e.classList.toggle("laik", l); ["perspeja", "sviecia", "aikstele"].forEach(c => e.classList.toggle(c, pv === c));
-  $("eikS").textContent = pv === "sviecia" ? Z.sviecia : pv === "perspeja" ? Z.sustok : pv === "aikstele" ? Z.aikst : l ? Z.eini : Z.slepiesi;
+  const b = S.sl, e = $("bEik"); if(!b) return; const pv = SL.pavojus(b), l = b.laik, v = SL.veiksmas(b), raktas = pv + "|" + l + "|" + (v ? v.k : "") + "|" + S.n;
+  if(S.eikR === raktas) return; S.eikR = raktas; const q = PAV[pv];
+  e.classList.toggle("laik", l); ["perspeja", "sviecia", "aikstele", "pavoj", "gerai"].forEach(c => e.classList.toggle(c, !!q && q[1] === c));
+  let t = q ? Z[q[0]] : l ? Z.eini : Z.slepiesi; if(pv === "atvira" || pv === "debesis"){ const u = b.A.kl.find(k => k.t === "uzd" && b.p >= k.a - 0.08 && b.p <= k.b); if(u && u.v === "dumai") t = Z[pv + "D"]; }
+  if(pv === "patrulis" && S.n === 6) t = Z.kareivisSl;
+  $("eikS").textContent = t;
+  const bv = $("bVeik"); bv.disabled = !v; bv.classList.toggle("ok", !!v); $("veikB").textContent = v ? Z.veik[v.k] : Z.veikNera;
 }
-function rodykSlk(taip){ $("slk").hidden = !taip; if(taip){ $("eikB").textContent = Z.laikyk; $("eikK").textContent = Z.klavisai; S.eikR = ""; eikMygtukas(); } dydisPask = ""; setTimeout(dydis, 30); }
+function rodykSlk(taip){ $("slk").hidden = !taip; if(taip){ $("eikB").textContent = Z.laikyk; $("eikK").textContent = Z.klavisai; $("veikK").textContent = Z.veikKlav; S.eikR = ""; eikMygtukas(); } dydisPask = ""; setTimeout(dydis, 30); }
 function sviesos(){ if(!S.sl) return; S.sl.sv.forEach(s => SC.sviesa(s.id, s.faze, SL.eiga(s))); }
 
 /* =====================================================================  užduoties kortelė  ===================================================================== */
@@ -135,28 +169,41 @@ function eileZymek(){ $("kOpt").querySelectorAll(".op").forEach((b, k) => { cons
 function rodykZaid(){ $("zaid").hidden = false; document.body.style.overflow = "hidden"; ["pab", "fint", "isd"].forEach(id => { $(id).hidden = true; }); $("kort").classList.add("sl"); $("lj").hidden = true; $("juo").hidden = true; $("slk").hidden = true; ZAID = true; scn(); dydisPask = ""; dydis(); paleisk(); }
 async function pradek(n){
   if(MK.music) MK.music.stop(); C = store(); rodykZaid();
-  const my = S = { n, st: "krauna", i: 0, tsk: 0, rs: 4, kl: 0, nep: 0, pastebeta: 0, K: V.kelione(n, C.seen), fin: null, el: 0, L: 1, pauze: false, sl: null };
+  const my = S = { n, st: "krauna", i: 0, tsk: 0, rs: 4, kl: 0, nep: 0, pastebeta: 0, K: V.kelione(n, C.seen), fin: null, el: 0, L: 1, pauze: false, sl: null, elem: 0, atg: 0, ausT: 0, ausB: 0, ausD: false, ausP: false };
+  S.planai = [0, 1, 2, 3, 4, 5, 6, 7].map(i => DBG.planas ? DBG.planas(n, i) : SL.naujaAtkarpa(n, i)); S.ausB = S.planai.reduce((s, A) => s + (A.par || 25), 0);
   hudKr(fmt(Z.atk, { a: 1, b: 8 })); hudTsk(); hudRys(); laikJuosta(1);
   await SC.krastas(n); if(S !== my) return; dydisPask = ""; dydis(); atkarpa();
 }
 async function atkarpa(){
   const my = S; if(S.i >= 8){ finIvadas(); return; }
   S.st = "krauna"; S.u = S.K.stops[S.i]; slepkKort(); $("lj").hidden = true; $("mokT").hidden = true; hudKr(fmt(Z.atk, { a: S.i + 1, b: 8 }));
-  const A = DBG.planas ? DBG.planas(S.n, S.i) : SL.naujaAtkarpa(S.n, S.i);
+  const A = DBG.planas ? DBG.planas(S.n, S.i) : S.planai[S.i]; if(!A.kl) A.kl = [];
   A.tipas = S.u ? S.u.tipas : "";                 /* scenai: kokia patikros vieta laukia atkarpos gale */
   S.A = A; S.sl = SL.pradzia(A); S.pVis = 0; juostaKurk(A); $("juo").hidden = false; juosta();
   SC.morta("laukia"); SC.pozicija(0); sviesos(); sfx("whoosh");
   await SC.atkarpa(S.i, A); if(S !== my) return;
-  const mok = A.mokomoji ? Z.mok : S.i === 0 && A.atviros.length && S.n === 4 ? Z.mokAikst : S.i === 0 && A.suo && S.n === 5 ? Z.mokSuo : "";
+  const mok = A.mok && Z[A.mok] ? (S.n === 6 && Z[A.mok + "6"] ? Z[A.mok + "6"] : Z[A.mok]) : "";
   if(mok){ $("mokT").textContent = mok; $("mokT").hidden = false; }
   if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   S.st = "slink"; rodykSlk(true); SC.morta(laikoma() ? "eina" : "tupi");
 }
 function slinkTiks(dt){
-  const r = SL.zingsnis(S.sl, dt, laikoma()); S.sl = r.b; S.pVis = S.sl.p;
+  const r = SL.zingsnis(S.sl, dt, laikoma(), IN.veik); IN.veik = false; S.sl = r.b; S.pVis = S.sl.p;
   for(const e of r.ivykiai){
     if(e.t === "eina") SC.morta("eina"); else if(e.t === "tupia") SC.morta("tupi");
     else if(e.t === "lojimas"){ zinute(Z.lojimas, "f"); sfx("beep", true); if(SC.lojimas) SC.lojimas(e.id); }
+    else if(e.t === "prie"){ SC.morta("laukia"); if(!S.prieRod){ S.prieRod = 1; zinute(Z.prieZin, "f"); } }
+    else if(e.t === "sok"){ sfx("whoosh"); SC.morta("soka"); }
+    else if(e.t === "nusileido") sfx("tap");
+    else if(e.t === "traska"){ zinute(Z[e.v + "Traska"] || Z.ledasTraska, "f"); sfx("beep"); }
+    else if(e.t === "faze"){ const k = S.sl.A.kl[e.id]; if(k && e.faze === "arteja" && Math.abs(S.sl.p - k.a) < 0.3){ zinute(Z[k.v + "Arteja"] || "", "f"); sfx("beep", true); } }
+    else if(e.t === "kaulas"){ sfx("tap"); zinute(Z.kaulas, "g"); if(SC.veiksmas) SC.veiksmas("kaulas", e.id); }
+    else if(e.t === "vez"){ sfx("whoosh"); zinute(Z.vezimas, "g"); if(SC.veiksmas) SC.veiksmas("vez", e.id); }
+    else if(e.t === "islipo") SC.morta(laikoma() ? "eina" : "tupi");
+    else if(e.t === "paima"){ SC.morta("paima"); if(SC.veiksmas) SC.veiksmas("paimk", e.id); }
+    else if(e.t === "paimta"){ S.tsk += TASKAI.elem; S.elem++; hudTsk(true); zinute(fmt(Z.paimta, { t: TASKAI.elem }), "g"); sfx("coins"); SC.morta(laikoma() ? "eina" : "tupi"); }
+    else if(e.t === "loja"){ sfx("beep", true); }
+    else if(e.t === "atgal"){ atgal(e); break; }
     else if(e.t === "perspeja"){ const m = SL.artimiausias(S.sl); if(m && m.s.id === e.id && m.z.a - S.sl.p < 0.15) sfx("beep"); }
     else if(e.t === "pastebeta"){ pastebeta(e); break; }
     else if(e.t === "baigta"){ atkarpaBaigta(e.nepastebeta); break; }
@@ -165,19 +212,25 @@ function slinkTiks(dt){
 }
 async function pastebeta(e){
   const my = S; S.st = "pastebeta"; S.pastebeta++; S.rs = Math.max(0, S.rs - 1); S.pVis = e.p0; hudRys(true); S.eikR = "";
-  sfx("svilpukas"); blyksnis("rem"); zinute(Z.pastebeta, "b"); SC.morta("pastebeta");
-  await SC.pastebeta(); if(S !== my) return;
+  sfx("svilpukas"); blyksnis("rem"); zinute(Z.priez[e.priez] ? fmt(Z.priezT, { k: Z.priez[e.priez] }) : Z.pastebeta, "b"); SC.morta("pastebeta");
+  await SC.pastebeta(e.priez); if(S !== my) return;
   if(S.rs <= 0){ rodykSlk(false); konfiskuota(); return; }
+  S.st = "slink"; S.pVis = S.sl.p; SC.morta(laikoma() ? "eina" : "tupi");
+}
+/* nuslydo, įlūžo, atšoko nuo traukinio – ryšulys lieka, bet tenka grįžti */
+async function atgal(e){
+  const my = S; S.st = "atgal"; S.atg++; S.eikR = ""; sfx("bad"); zinute(Z.atgalZ[e.rusis] || Z.atgalZ.ledas, "f"); SC.morta("pastebeta");
+  await Promise.all([SC.atgal ? SC.atgal(e.rusis) : wait(700), wait(450)]); if(S !== my || S.st !== "atgal") return;
   S.st = "slink"; S.pVis = S.sl.p; SC.morta(laikoma() ? "eina" : "tupi");
 }
 async function atkarpaBaigta(nep){
   const my = S; if(!S.u){ S.i++; atkarpa(); return; } S.st = "patikra"; rodykSlk(false); $("juo").hidden = true; $("mokT").hidden = true;
   if(nep){ S.tsk += TASKAI.nep; S.nep++; hudTsk(true); }
   S.sl.sv.forEach(s => { s.faze = "ramu"; s.t = 0; }); sviesos();
-  zinute(nep ? fmt(Z.nepastebeta, { t: TASKAI.nep }) : T.pat[S.u.tipas], nep ? "g" : "");
+  zinute(nep ? fmt(Z.nepastebeta, { t: TASKAI.nep }) : patT(S.u.tipas), nep ? "g" : "");
   SC.morta("laukia"); sfx(nep ? "coins" : "tap");
   await SC.patikra(S.u.tipas); if(S !== my) return;
-  if(nep) zinute(T.pat[S.u.tipas]);
+  if(nep) zinute(patT(S.u.tipas));
   SC["artėja"](0); pradekUzd(S.u);
 }
 function pradekUzd(u){ S.u = u; S.el = 0; S.L = V.laikas(u, S.n); S.ispeta = false; S.eileTikr = false; $("lj").hidden = false; laikJuosta(1, S.L); rodykUzd(u, false); S.st = "uzd"; }
@@ -185,8 +238,9 @@ function pradekUzd(u){ S.u = u; S.el = 0; S.L = V.laikas(u, S.n); S.ispeta = fal
 function tiks(dt){
   if(S.pauze) return;
   if(S.st === "slink") slinkTiks(dt);
-  else if(S.st === "pastebeta" && S.sl){ S.pVis += (S.sl.p - S.pVis) * Math.min(1, dt * 4); SC.pozicija(S.pVis); juosta(); }
-  if(S.sl && (S.st === "slink" || S.st === "pastebeta")) sviesos();
+  else if((S.st === "pastebeta" || S.st === "atgal") && S.sl){ S.pVis += (S.sl.p - S.pVis) * Math.min(1, dt * 4); SC.pozicija(S.pVis); juosta(); }
+  if(S.sl && (S.st === "slink" || S.st === "pastebeta" || S.st === "atgal")){ sviesos(); if(SC.kliutys) SC.kliutys(S.sl);
+    S.ausT += dt; if(!S.ausP && S.ausB && S.ausT > S.ausB){ S.ausP = true; zinute(Z.ausraVel, "f"); } }
   if(S.st === "uzd"){ S.el += dt; const k = S.el / S.L; SC["artėja"](clamp(k, 0, 1)); laikJuosta(1 - k, Math.max(0, S.L - S.el));
     if(!S.ispeta && k >= 0.75){ S.ispeta = true; zinute(Z.patrulis, "f"); }
     if(k >= 1) atsakyk(false, { laikas: true }); }
@@ -229,7 +283,7 @@ async function toliau(){
 }
 async function konfiskuota(){
   S.st = "pab"; const my = S; SC.morta("liudi"); sfx("bad"); await wait(800); if(S !== my) return;
-  perdanga(`<div class="pk2 ne"><div class="an">${IK.zand}</div><h3>${esc(Z.konf)}</h3><p>${esc(Z.konfT)}</p><button type="button" class="mk-btn" data-a="nauja">${esc(Z.isNaujo)}</button><button type="button" class="mk-btn ghost" data-a="meniu">${esc(Z.iMeniu)}</button></div>`);
+  perdanga(`<div class="pk2 ne"><div class="an">${IK.zand}</div><h3>${esc(S.n === 6 ? Z.konf6 : Z.konf)}</h3><p>${esc(S.n === 6 ? Z.konfT6 : Z.konfT)}</p><button type="button" class="mk-btn" data-a="nauja">${esc(Z.isNaujo)}</button><button type="button" class="mk-btn ghost" data-a="meniu">${esc(Z.iMeniu)}</button></div>`);
 }
 function perdanga(h){ const p = $("pab"); p.innerHTML = h; p.hidden = false; const b = p.querySelector("[data-a]"); if(b) setTimeout(() => b.focus({ preventScroll: true }), 80); }
 $("pab").addEventListener("click", e => {
@@ -243,6 +297,7 @@ function finIvadas(naujas){
   const bos = S.n === 6, Fp = S.K.F; S.st = "finIv"; slepkKort(); $("lj").hidden = true; $("juo").hidden = true; rodykSlk(false); $("mokT").hidden = true;
   if(naujas){ const used = new Set(); S.K.stops.forEach(u => u.irasai.forEach(i => used.add(i))); S.K.fin = V.finalas(S.n, store().seen, used); }
   S.fin = null; SC.morta("laukia"); sfx("whoosh"); hudKr(bos ? F.bos : F.pav);
+  if(!S.ausD){ S.ausD = true; if(S.ausT <= S.ausB){ S.tsk += TASKAI.ausra; hudTsk(true); setTimeout(() => zinute(fmt(Z.ausraOk, { t: TASKAI.ausra }), "g"), 300); } }
   $("finA").innerHTML = IK.zand; $("finT").textContent = bos ? F.bosT : F.ivT; $("finQ").textContent = bos ? F.bosQ : F.ivQ;
   $("finP").textContent = fmt(bos ? F.bosP : F.ivP, { n: S.K.fin.length, s: Fp.s, m: Fp.m }); $("finB").textContent = bos ? F.begtiBos : F.begti; $("fint").hidden = false; setTimeout(() => $("finB").focus({ preventScroll: true }), 80);
 }
@@ -263,13 +318,13 @@ function finAts(ok){
 async function finPralaimeta(){
   const f = S.fin; if(!f || S.st === "pab") return; f.eina = false; f.gaud = false; S.st = "pab"; const my = S; slepkKort(); $("lj").hidden = true;
   SC.morta("liudi"); sfx("bad"); blyksnis("rem"); await wait(900); if(S !== my) return;
-  perdanga(`<div class="pk2 ne"><div class="an">${IK.zand}</div><h3>${esc(F.pralT)}</h3><p>${esc(F.pralP)}</p><button type="button" class="mk-btn" data-a="dar">${esc(Z.darFin)}</button><button type="button" class="mk-btn ghost" data-a="meniu">${esc(Z.iMeniu)}</button></div>`);
+  perdanga(`<div class="pk2 ne"><div class="an">${IK.zand}</div><h3>${esc(S.n === 6 ? F.pralT6 : F.pralT)}</h3><p>${esc(F.pralP)}</p><button type="button" class="mk-btn" data-a="dar">${esc(Z.darFin)}</button><button type="button" class="mk-btn ghost" data-a="meniu">${esc(Z.iMeniu)}</button></div>`);
 }
 function knygaHTML(n){ const L = leidinys(n); if(!L) return ""; return `<button type="button" class="kn1" data-n="${n}" style="--kb:${KNSP[n - 1]}"><b>${esc(L.pav)}</b><span>${esc(fmt(T.lentMetai, { m: L.metai }))}</span></button>`; }
 async function finLaimeta(){
   const f = S.fin, n = S.n, my = S, bos = n === 6; f.eina = false; S.st = "finAnim"; slepkKort(); $("lj").hidden = true;
   const ft = bos ? Math.max(TASKAI.bosMin, TASKAI.bos - TASKAI.finKl * f.kl) : Math.max(TASKAI.finMin, TASKAI.fin - TASKAI.finKl * f.kl); S.tsk += ft; hudTsk(true);
-  const maks = 8 * TASKAI.uz + 8 * TASKAI.nep + (bos ? TASKAI.bos : TASKAI.fin), pct = Math.min(1, S.tsk / maks), zv = pct >= 0.85 ? 3 : pct >= 0.6 ? 2 : 1, buvo = !!C.iv[n];
+  const maks = 8 * TASKAI.uz + 8 * TASKAI.nep + TASKAI.ausra + (bos ? TASKAI.bos : TASKAI.fin), pct = Math.min(1, S.tsk / maks), zv = pct >= 0.85 ? 3 : pct >= 0.6 ? 2 : 1, buvo = !!C.iv[n];
   C = store(); C.iv[n] = 1; C.leid[n] = 1; C.rek[n] = Math.max(C.rek[n] || 0, S.tsk); MK.set(SAUG, C); MK.best(GAME, "k" + n, zv);
   f.g = 1; SC.gaudynes(1); f.gaud = false; SC.morta("dziaugiasi"); blyksnis("blyk"); sfx("win");
   await SC.pristatyta(); if(S !== my) return;
@@ -364,7 +419,8 @@ addEventListener("keydown", e => {
   if(vis("fint")){ if(k === "Enter" || k === " "){ e.preventDefault(); $("finB").click(); } return; }
   if(vis("pab")){ if(k === "Enter" && !(document.activeElement && document.activeElement.closest && document.activeElement.closest("#pab"))){ e.preventDefault(); const b = $("pab").querySelector("[data-a]"); if(b) b.click(); } return; }
   if(k === "Escape"){ $("bIs").click(); return; }
-  if(EJ.includes(k.toLowerCase())){ e.preventDefault(); IN.klav.add(k.toLowerCase()); if(S.st === "slink" && MK.unlock) MK.unlock(); return; }
+  if(EJ.includes(k.toLowerCase()) && (k === " " || slinkSt())){ e.preventDefault(); IN.klav.add(k.toLowerCase()); if(S.st === "slink" && MK.unlock) MK.unlock(); return; }
+  if(VK.includes(k.toLowerCase()) && slinkSt()){ e.preventDefault(); if(!e.repeat && S.st === "slink") IN.veik = true; return; }
   if(S.st === "rez"){ if(k === "Enter"){ e.preventDefault(); toliau(); } return; }
   const u = dabartine(); if(!u) return;
   if(u.ui === "tiesa"){ const kk = k.toLowerCase(); const i = kk === "t" || k === "ArrowLeft" || k === "1" ? 0 : kk === "n" || k === "ArrowRight" || k === "2" ? 1 : -1; if(i >= 0){ e.preventDefault(); pasirink(i); } return; }

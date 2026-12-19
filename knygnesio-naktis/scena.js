@@ -19,6 +19,7 @@
    Scena taisyklių nesprendžia – tik rodo. Visi pažadai išsisprendžia ir tada, kai viduryje įkeliama kita naktis. */
 import { THREE, lerp, clamp, smooth, ease, easeOut, kurkDaleles } from "./lipdymas.js";
 import { kurkMorta, kurkZmogu, kurkSuni } from "./veikejai.js";
+import { kurkKliutis } from "./kliutys.js";                /* kitos kliūtys (laikinos figūros) */
 import { LEN, SEGW, PI, MED, sav, ismesk, dekalas, tekst, Kaupas } from "./naktys/bendra.js";
 const NAKTYS = { 1: () => import("./naktys/n1.js") };
 const KNSP = [0xb5523a, 0x3f6e9e, 0x5a7a3a, 0x7a4a8a, 0xb07a1a, 0x8a2a3a], ZZ = -1.95;      /* ZZ – žandarų su žibintais eilė už tako */
@@ -54,7 +55,10 @@ export function kurk(cv){
   const tx = tekst(), ziedas = k => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx.apsk, color: 0xffc866, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(k); s.userData.savMat = 1; return s; };
   const DEB = []; for(let q = 0; q < 4; q++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx.apsk, color: 0x93a6da, transparent: true, opacity: .3, depthWrite: false, fog: false })); s.scale.set(150 + q * 45, 24 + q * 8, 1); s.renderOrder = -6; DG.add(s); DEB.push(s); }
   /* veikėjai: Morta, persekiotojas (patrulis) su žibintu, šuo, šauktukas „pastebėta“ */
-  const morta = kurkMorta(), patr = kurkZmogu("zandaras"), suo = kurkSuni(); sc.add(morta, patr, suo); morta.visible = patr.visible = suo.visible = false; patr.userData.zib.add(ziedas(.7));
+  const morta = kurkMorta(), suo = kurkSuni(), PATR = {}; let patr = null; sc.add(morta, suo); morta.visible = suo.visible = false;
+  /* persekiotojas: 1–5 naktį žandaras, 6 naktį (1918 m.) – vokiečių kareivis */
+  function patrNakt(n){ const t = n === 6 ? "kareivis" : "zandaras"; if(!PATR[t]){ PATR[t] = kurkZmogu(t); PATR[t].userData.zib.add(ziedas(.7)); sc.add(PATR[t]); } for(const q in PATR) PATR[q].visible = false; patr = PATR[t]; }
+  patrNakt(1);
   const patrGl = dekalas(tx.apsk, 3.4, 2.6, 0xffb04a, .55); patrGl.visible = false; sc.add(patrGl);
   const sauk = new THREE.Group(); { const m = new THREE.MeshBasicMaterial({ color: 0xff5a3a, fog: false, depthTest: false }), a = new THREE.Mesh(new THREE.BoxGeometry(.1, .32, .1), m), b = new THREE.Mesh(new THREE.BoxGeometry(.11, .11, .11), m); a.position.y = .25; a.renderOrder = b.renderOrder = 9; sauk.add(a, b); } sauk.visible = false; sc.add(sauk);
 
@@ -84,7 +88,7 @@ export function kurk(cv){
       for(let q = 0; q < (KR.rukai || 0); q++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx.apsk, color: KR.rukSp || 0x8fa6d8, transparent: true, opacity: .12, depthWrite: false })); s.scale.set(11 + q % 3 * 4, 2.4 + q % 2, 1); s.userData.savMat = 1; RK.push(s); sc.add(s); }
       for(let q = 0; q < (KR.spind || 0); q++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx.apsk, color: 0xb8ccff, transparent: true, opacity: .1, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, rotation: -.42 })); s.scale.set(2.3 + q % 3 * .9, 18, 1); s.userData.savMat = 1; SP.push(s); sc.add(s); }
     } else valykAtk(true);
-    atstatyk(); kadras(0); r.compile(sc, cam);
+    S.n = n; patrNakt(n); atstatyk(); kadras(0); r.compile(sc, cam);
   }
 
   /* ---------- atkarpa: žandarai su žibintais (šviesos kūgis ir dėmė ant tako), mėnulio aikštelės, patikros vieta ---------- */
@@ -92,7 +96,7 @@ export function kurk(cv){
     ismesk(AGs); AGs = AG; AG = new THREE.Group(); sc.add(AG); ZS = []; VT = null; const x0 = i * SEGW, D = new Kaupas(400 + i); D.j = .05;
     for(const z of A.sviesos || []){
       const xa = x0 + z.a * LEN, xb = x0 + z.b * LEN, xm = (xa + xb) / 2, w = xb - xa, o = { id: z.id, xa, xb, xm, pas: 0, sv: 0, bus: "ramu", u: 0, svilp: 0, loja: 0, suo: null };
-      o.zm = kurkZmogu("zandaras"); o.zm.position.set(xm, 0, ZZ); o.zm.rotation.y = PI / 2; o.zied = ziedas(.62); o.zm.userData.zib.add(o.zied); AG.add(o.zm);
+      o.zm = kurkZmogu(S.n === 6 ? "kareivis" : "zandaras"); o.zm.position.set(xm, 0, ZZ); o.zm.rotation.y = PI / 2; o.zied = ziedas(.62); o.zm.userData.zib.add(o.zied); AG.add(o.zm);
       const N = 24, P = [0, 0, 0], C = [.95, .7, .36], I = []; for(let q = 0; q <= N; q++){ const a = q / N * PI * 2; P.push(Math.cos(a) * w / 2, -.9, 1.4 + Math.sin(a) * 1.02); C.push(.26, .16, .05); if(q < N) I.push(0, q + 1, q + 2); }
       const ge = new THREE.BufferGeometry(); ge.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); ge.setAttribute("color", new THREE.Float32BufferAttribute(C, 3)); ge.setIndex(I);
       o.kug = new THREE.Mesh(ge, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); o.kug.userData.savas = o.kug.userData.savMat = 1; o.kug.renderOrder = 3; o.kug.position.set(0, .94, .55);
@@ -106,12 +110,13 @@ export function kurk(cv){
     for(const q of A.atviros || []){ const xa = x0 + q[0] * LEN, xb = x0 + q[1] * LEN, w = xb - xa, d = dekalas(tx.ruoz, w * 1.28, 3.5, 0xc4d6ff, .55); d.position.set((xa + xb) / 2, .045, 0); AG.add(d);
       const st = new THREE.Mesh(new THREE.CylinderGeometry(w * .42, w * .5, 9, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfd2ff, transparent: true, opacity: .06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); st.position.set((xa + xb) / 2, 4.5, 0); st.userData.savas = st.userData.savMat = 1; AG.add(st); }
     if(D.n) AG.add(sav(D.mesh(MED)));
+    AG.userData.kl = kurkKliutis(A, x0, S.n); AG.add(AG.userData.kl.g);
     if(A.tipas) vieta(A.tipas, i);
   }
-  function vieta(tipas, i){ if(VT) ismesk(VT.g); VT = KR.vieta(tipas, i); VT.g.position.set(i * SEGW + LEN + 1.6, 0, 0); (AG || sc).add(VT.g); }
+  function vieta(tipas, i){ if(VT) ismesk(VT.g); VT = KR.vieta(tipas, i, S.n); VT.g.position.set(i * SEGW + LEN + 1.6, 0, 0); (AG || sc).add(VT.g); }
   function atkarpa(i, A){
     if(!KR) return Promise.resolve(); const my = karta, x0 = i * SEGW, tes = S.i === i - 1 && S.fz === "pat"; baik(); statykAtk(i, A || {});
-    Object.assign(S, { i, x0, k: 0, kS: 0, pb: "", g: null, kam: "slink", kamL: 3, mortaV: null, patrB: null }); morta.userData.rys.visible = true;
+    Object.assign(S, { i, x0, k: 0, kS: 0, pb: "", g: null, kam: "slink", kamL: 3, mortaV: null, patrB: null, B: null }); morta.userData.rys.visible = true;
     if(!tes){ ismesk(AGs); AGs = null; S.mx = x0; S.fz = "slink"; S.cut = true; patr.visible = patrGl.visible = suo.visible = false; return tw(.35, () => {}); }
     const xa = S.mx, T = clamp((x0 - xa) / 5.6, .8, 1.6); S.fz = "perej";
     return tw(T, u => { S.mx = lerp(xa, x0, u); }).then(() => { if(my !== karta) return; S.mx = x0; S.fz = "slink"; patr.visible = patrGl.visible = false; ismesk(AGs); AGs = null; });
@@ -222,7 +227,10 @@ export function kurk(cv){
       if(S.fz === "gaud") gaudKadras(dt); else if(S.fz === "pat") patKadras(dt);
       else if(S.fz === "mok"){ const MK = KR.mok; MK.zm.userData.anim(S.mokB || "laukia", t); L2.position.set(MK.x + MK.sviesa[0], MK.sviesa[1], MK.sviesa[2]); L2.intensity = 18 * S.mokU; }
       else { L2.intensity = 0; if(patr.visible) patr.userData.anim("ramu", t); }
-      morta.position.set(S.mx, S.my, 0); morta.rotation.y = S.fz === "gaud" ? -.2 : -.6; morta.userData.anim(S.mortaV || (S.fz === "perej" ? "bega" : S.morta), t, { sok: S.sok > .12 });
+      const KLo = AG && AG.userData.kl; if(KLo && S.B) KLo.kadras(S.B, t, dt);
+      if(S.fz === "slink" && KLo){ S.my = KLo.mortaY(S.B); morta.visible = KLo.mortaMatoma(S.B); } else { if(S.fz !== "gaud") S.my = 0; morta.visible = true; }
+      const mb = S.mortaV || (S.fz === "perej" ? "bega" : S.morta);
+      morta.position.set(S.mx, S.my, 0); morta.rotation.y = S.fz === "gaud" ? -.2 : -.6; morta.userData.anim(mb === "soka" ? "bega" : mb === "paima" ? "tupi" : mb, t, { sok: S.sok > .12 || (S.fz === "slink" && !!(S.B && S.B.sok)) });
       zonos(dt); if(VT) VT.kadras(t, S.fz === "pat" ? S.pb : "", dt);
       if(S.saukT > 0){ S.saukT -= dt; sauk.visible = true; sauk.position.set(S.mx, 1.85 + Math.abs(Math.sin(t * 12)) * .1, 0); sauk.quaternion.copy(cam.quaternion); } else sauk.visible = false;
       kamera(dt);
@@ -245,7 +253,19 @@ export function kurk(cv){
   function foto(tipas, W, H, o){ o = o || {}; return tipas === "krastas" ? (FOTO.includes(o.n) ? "vaizdai/k" + o.n + (W < 300 ? "m" : "") + ".jpg" : "") : "vaizdai/i" + (o.k || 1) + ".jpg"; }
   function _foto(W, H){ const pr = r.getPixelRatio(), W0 = S.W, H0 = S.H, vv = S.vis; r.setPixelRatio(1); r.setSize(W, H, false); cam.aspect = W / H; S.W = W; S.H = H; S.vis = { x: 0, y: 0, w: W, h: H }; S.cut = true; if(KR) kamera(0); proj(-1); S.cut = true; kadras(0);
     const url = r.domElement.toDataURL("image/jpeg", .88); S.vis = vv; S.W = W0; S.H = H0; r.setPixelRatio(pr); r.setSize(W0, H0, false); cam.aspect = W0 / H0; S.cut = true; proj(-1); return url; }
-  return { krastas, dydis, kadras, atkarpa, pozicija(p){ S.p = clamp(p, 0, 1); }, morta(b){ S.morta = b; },
+  /* nuslydo, įlūžo ledas, nugrimzdo kupstas, atšoko nuo traukinio */
+  function atgal(rusis){
+    if(!KR) return Promise.resolve(); S.krat = .45; const sp = rusis === "cerpes" ? [0xc0664c, 0x8a4a3a] : rusis === "traukinys" ? [0xe9eef6, 0xc8d0dc] : [0xdff0ff, 0x9fc8ea, 0xffffff];
+    dal.spjauk(_v.set(S.mx, .2, 0), { n: 18, sp, v: 1.8, auk: 1.4, g: 5, dyd: .14, gyv: .7, skl: .5 }); return tw(.75, () => {}, false);
+  }
+  /* veiksmo efektas: kaulas skrenda šuniui, kibirkštys */
+  function veiksmas(k, id){
+    if(!KR) return Promise.resolve(); const A = S.B && S.B.A, q = A && A.kl[id];
+    if(k === "kaulas" && q){ const kb = new THREE.Mesh(new THREE.CapsuleGeometry(.04, .2, 3, 6), new THREE.MeshLambertMaterial({ color: 0xf3ead8 })), p0 = new THREE.Vector3(S.mx, 1, .1), p1 = new THREE.Vector3(S.x0 + q.x * LEN + .3, .15, -.9); sc.add(kb);
+      return tw(.5, u => { kb.position.lerpVectors(p0, p1, u); kb.position.y += Math.sin(u * PI) * .9; kb.rotation.z = u * 9; }, false).then(() => { kb.removeFromParent(); kb.geometry.dispose(); kb.material.dispose(); }); }
+    kibirkstys(S.mx, .8, .1, 10); return tw(.3, () => {}, false);
+  }
+  return { krastas, dydis, kadras, atkarpa, pozicija(p){ S.p = clamp(p, 0, 1); }, morta(b){ S.morta = b; }, kliutys(b){ S.B = b; }, atgal, veiksmas,
     sviesa(id, b, u){ const z = ZS[id] && ZS[id].id === id ? ZS[id] : ZS.find(q => q.id === id); if(z){ z.bus = b; z.u = u || 0; } },
     lojimas(id){ const z = ZS.find(q => q.id === id); if(z) z.loja = S.t + .8; },
     pastebeta, patikra, "artėja": arteja, arteja, sekme, klaida, gaudynes, sokti, pristatyta, leidinys, foto,

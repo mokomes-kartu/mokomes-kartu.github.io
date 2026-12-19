@@ -107,7 +107,7 @@ export function kurkVieta(tipas, i, st){
     V.sviesa = [dar ? 2.9 : 3.5, 1.5, -1.2]; V.dumai = [3.67, 4.1, -3.95];
   }
   g.add(sav(K.mesh(MED))); if(E.n) g.add(sav(E.mesh(SVM, false)));
-  if(tipas !== "kryzkele"){ V.zm = kurkZmogu(tipas); V.zm.position.set(tipas === "zandaras" ? 1.95 : .25, 0, tipas === "zandaras" ? -.5 : -.72); V.zm.rotation.y = PI + .5; g.add(V.zm); }
+  if(tipas !== "kryzkele"){ V.zm = kurkZmogu(st.n === 6 && tipas === "zandaras" ? "kareivis" : tipas); V.zm.position.set(tipas === "zandaras" ? 1.95 : .25, 0, tipas === "zandaras" ? -.5 : -.72); V.zm.rotation.y = PI + .5; g.add(V.zm); }
   /* bus: "" – laukia, "lauk" – klausia, "sekme", "klaida" */
   let sj = 0;
   V.kadras = (t, bus, dt) => {

@@ -73,6 +73,7 @@ export function kurkMorta(){
 /* ====================================================  žandaras ir patikrų žmonės  ==================================================== */
 const TIPAI = {
   zandaras: { K: 1.2, rubas: 0x3f62a0, keln: 0x2e4472, batai: 0x17171a, aulai: 1, pilvas: .215, dirzas: 0x17171a, nosis: 0xe0a27e, nosD: .042 },
+  kareivis: { K: 1.2, rubas: 0x6b735e, keln: 0x5a6150, batai: 0x17171a, aulai: 1, pilvas: .2, dirzas: 0x2a2a24, nosis: 0xe0a27e, nosD: .04 },      /* 1918 m. vokiečių kareivis (laikinas – pilka uniforma) */
   ukininkas: { K: 1.13, rubas: 0x8a5a3c, rank: 0xefe6d0, keln: 0x7a7468, batai: 0x6a4a2c, pilvas: .19, dirzas: 0xb5523a, nosD: .034 },
   keltininkas: { K: 1.15, rubas: 0x55607a, keln: 0x4a4038, batai: 0x2a2420, aulai: 1, pilvas: .18, dirzas: 0x3a2a1a, nosD: .034 },
   daraktorius: { K: 1.08, rubas: 0x4a3f3a, keln: 0x3a3230, batai: 0x221c18, pilvas: .165, sijonas: 0x4a3f3a, sijR: .215, nosD: .032 }
@@ -80,10 +81,10 @@ const TIPAI = {
 export function kurkZmogu(tipas){
   const z = zmogus(TIPAI[tipas] || TIPAI.ukininkas), G = z.G, g = z.gal, u = G.userData; let stik = null, lieps = null;
   const usai = (c, k) => { for(const s of [-1, 1]){ const m = d(SF, c, g, .152, .078, s * .062 * k, .034, .03 * k, .08 * k); m.rotation.x = s * .35; } };
-  if(tipas === "zandaras"){
-    d(CL(.172, .19, .085, 14), 0x3f62a0, g, 0, .27, 0); d(CL(.176, .176, .04, 14), 0xc23b34, g, 0, .262, 0); d(SF, 0x17171a, g, .15, .268, 0, .1, .012, .13); d(SF, 0xe8c24a, g, .178, .312, 0, .022);
-    usai(0x6a4426, 1.25); for(const s of [-1, 1]){ d(BX, 0x4a2f1c, g, .15, .222, s * .07, .02, .016, .07).rotation.x = s * -.3; d(BX, 0xc23b34, z.kun, 0, .392, s * .17, .12, .025, .1); }
-    d(CL(.128, .13, .05, 12), 0xc23b34, z.kun, 0, .35, 0); for(let k = 0; k < 3; k++) d(SF, 0xe8c24a, z.kun, .212 - (k === 2 ? .024 : 0), .15 + k * .075, 0, .018).castShadow = false; d(BX, 0xe8c24a, z.kun, .212, .092, 0, .02, .055, .07);
+  if(tipas === "zandaras" || tipas === "kareivis"){ const kar = tipas === "kareivis", KEP = kar ? 0x6b735e : 0x3f62a0, ANT = kar ? 0x5a6150 : 0xc23b34;
+    d(CL(.172, .19, .085, 14), KEP, g, 0, .27, 0); d(CL(.176, .176, .04, 14), 0xc23b34, g, 0, .262, 0); d(SF, 0x17171a, g, .15, .268, 0, .1, .012, .13); d(SF, 0xe8c24a, g, .178, .312, 0, .022);
+    usai(0x6a4426, 1.25); for(const s of [-1, 1]){ d(BX, 0x4a2f1c, g, .15, .222, s * .07, .02, .016, .07).rotation.x = s * -.3; d(BX, ANT, z.kun, 0, .392, s * .17, .12, .025, .1); }
+    d(CL(.128, .13, .05, 12), ANT, z.kun, 0, .35, 0); for(let k = 0; k < 3; k++) d(SF, 0xe8c24a, z.kun, .212 - (k === 2 ? .024 : 0), .15 + k * .075, 0, .018).castShadow = false; d(BX, 0xe8c24a, z.kun, .212, .092, 0, .02, .055, .07);
     /* žibintas dešinėje rankoje (stiklas šviečia) */
     const zb = gr(z.rank[1], .03, -.33, 0); stik = new THREE.MeshBasicMaterial({ color: 0xffd98a });
     d(CL(.062, .062, .025, 8), JUO, zb, 0, -.07, 0); { const st = d(CL(.05, .05, .12, 8), stik, zb, 0, -.05, 0); st.castShadow = false; st.userData.savMat = 1; } d(CL(.066, .02, .05, 8), JUO, zb, 0, .07, 0); d(geo("ziedas", () => new THREE.TorusGeometry(.035, .008, 5, 10)), JUO, zb, 0, .13, 0);
@@ -103,7 +104,7 @@ export function kurkZmogu(tipas){
   }
   u.K = z.K; u.tipas = tipas; u.stiklas = stik; u.z = z;
   u.anim = (b, t, o) => {
-    o = o || {}; const T = { gr: 10 }, zn = tipas === "zandaras", laiko = zn || tipas === "daraktorius" ? 1.15 : tipas === "keltininkas" ? .35 : 0;
+    o = o || {}; const T = { gr: 10 }, zn = tipas === "zandaras" || tipas === "kareivis", laiko = zn || tipas === "daraktorius" ? 1.15 : tipas === "keltininkas" ? .35 : 0;
     T.r1 = laiko; T.ly = Math.sin(t * 2 + z.K * 9) * .006;
     if(b === "ramu"){ T.r1 = .25; T.gy = Math.sin(t * .7 + z.K) * .5; T.r0 = -.2; T.x0 = .5; }
     else if(b === "perspeja"){ const k = o.u || 0; T.r1 = lerp(.5, 1.35, k); T.lz = -.14 * k; T.gz = .1; T.ak = 1.3; }
