@@ -44,8 +44,18 @@ export function kurk(cv, zl){
   const stG = new THREE.PlaneGeometry(900, 60, 1, 30); stG.translate(0, -30, 0);
   const stik = new THREE.Mesh(stG, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: false, fog: false }));
   stik.position.z = STIKLAS; stik.renderOrder = 20; sc.add(stik);
-  const pav = new THREE.Mesh(new THREE.PlaneGeometry(900, 0.1), new THREE.MeshBasicMaterial({ color: 0xeafaff, transparent: true, opacity: 0.9, depthTest: false, depthWrite: false, fog: false }));
-  pav.position.z = STIKLAS + 0.02; pav.renderOrder = 21; sc.add(pav);
+  /* paviršius: dvi banguotos juostos (artima – ryški, tolimesnė – blyškesnė), kiekviename kadre perskaičiuojamos */
+  const BN = 150, BX = 80;
+  const bangG = () => { const ge = new THREE.BufferGeometry(), P = new Float32Array((BN + 1) * 6), I = []; ge.setAttribute("position", new THREE.BufferAttribute(P, 3));
+    for(let i = 0; i < BN; i++){ const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } ge.setIndex(I); return ge; };
+  const pav = new THREE.Mesh(bangG(), new THREE.MeshBasicMaterial({ color: 0xf2fcff, transparent: true, opacity: 0.95, depthTest: false, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  pav.position.z = STIKLAS + 0.02; pav.renderOrder = 21; pav.frustumCulled = false; sc.add(pav);
+  const pav2 = new THREE.Mesh(bangG(), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  pav2.position.z = -3.2; pav2.renderOrder = 1; pav2.frustumCulled = false; sc.add(pav2);
+  function banguok(m, t, f, st, cx){ const P = m.geometry.attributes.position.array;
+    for(let i = 0; i <= BN; i++){ const x = cx - BX + 2 * BX * i / BN, y = Math.sin(x * 1.25 + t * 1.5 + f) * 0.055 + Math.sin(x * 2.7 - t * 2.1 + f * 2) * 0.03 + Math.sin(x * 0.45 + t * 0.7) * 0.03;
+      P[i * 6] = x; P[i * 6 + 1] = y + st * 0.5; P[i * 6 + 2] = 0; P[i * 6 + 3] = x; P[i * 6 + 4] = y - st * 0.5 - Math.max(0, Math.sin(x * 1.25 + t * 1.5 + f)) * st * 0.6; P[i * 6 + 5] = 0; }
+    m.geometry.attributes.position.needsUpdate = true; }
   const c1 = new THREE.Color(), c2 = new THREE.Color();
   function spalvink(vt){
     const P = fonG.attributes.position, col = new Float32Array(P.count * 3);
@@ -93,6 +103,7 @@ export function kurk(cv, zl){
   const gidM = new THREE.MeshBasicMaterial({ color: 0xffd23f, transparent: true, opacity: 0.8, depthWrite: false });
   const gidX = new THREE.Mesh(new THREE.BoxGeometry(1, 0.03, 0.05), gidM), gidY = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 1), gidM); gidX.visible = gidY.visible = false; tink.add(gidX, gidY);
   const tZ = new THREE.Group(); tink.add(tZ);                        /* taškai ir rezultato žiedai */
+  const spind = new THREE.Mesh(new THREE.BoxGeometry(DX - 0.62 - 0.2, 0.035, 0.035), new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.7, depthWrite: false })); spind.visible = false; sc.add(spind);
   const sonar = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fe6ff, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
   sonar.visible = false; sc.add(sonar);
 
@@ -136,7 +147,8 @@ export function kurk(cv, zl){
   function baikVisas(){ const da = anims; anims = []; for(const a of da){ try{ a.fn(1); }catch(e){} a.res(); } }
 
   /* ---------- drono vietos ---------- */
-  const laivoAikst = () => { const p = laiv.aikst.clone(); laiv.g.localToWorld(p); p.y += 0.25; return p; };
+  const KAB = 1.72, ANT = 0.68;                                    /* kapsulė kabo tiek žemiau drono centro; drono centras tiek virš aikštelės */
+  const laivoAikst = () => { const p = laiv.aikst.clone(); laiv.g.localToWorld(p); p.y += ANT; return p; };
   const vietaTiesėje = n => new THREE.Vector3(DX, n, DZ);
   const vietaTinkle = q => new THREE.Vector3(S.G.x + q[0] * TU, S.G.y + KABO, S.G.z - q[1] * TU);
   const vieta = v => isPt(v) ? vietaTinkle(v) : vietaTiesėje(v);
@@ -184,7 +196,8 @@ export function kurk(cv, zl){
     const k = snap ? 1 : 1 - Math.exp(-dt * 3.2); snap = false;
     kp.lerp(KP, k); kt.lerp(KT, k); cam.position.copy(kp); cam.lookAt(kt);
     S.kb += (S.kbT - S.kb) * (1 - Math.exp(-dt * 3.5)); if(Math.abs(S.kbT - S.kb) < 0.002) S.kb = S.kbT;
-    stik.material.opacity = pav.material.opacity = 1 - S.kb; stik.visible = pav.visible = S.kb < 0.99;
+    stik.material.opacity = 1 - S.kb; pav.material.opacity = 0.95 * (1 - S.kb); pav2.material.opacity = 0.4 * (1 - S.kb); stik.visible = pav.visible = pav2.visible = S.kb < 0.99;
+    if(pav.visible){ banguok(pav, t, 0, 0.09, kp.x); banguok(pav2, t * 0.8, 2.1, 0.07, kp.x); }
     if(sc.fog) sc.fog.density = 0.03 * S.kb; fon.visible = S.kb < 0.99;
     /* dronas */
     const vel = _p0.copy(D.p).sub(D.pp).divideScalar(Math.max(dt, 1e-3)); D.pp.copy(D.p);
@@ -198,10 +211,11 @@ export function kurk(cv, zl){
     if(po && S.rez !== "tinklas"){ D.burb -= dt * (1 + vel.length() * 0.5); if(D.burb < 0){ D.burb = 0.22; dal.spjauk(_p1.set(D.p.x - 0.2, D.p.y + 0.2, D.p.z), { n: 1, sp: [0xe8fbff], v: 0.25, auk: 1.4, g: -0.6, dyd: 0.09, gyv: 1.6, aug: 0.5 }); } }
     dr.atnaujink(t, dt, { po, greitis: Math.min(1, vel.length() / 10) });
     if(S.rez === "tinklas" && S.kb > 0.3){ sonar.visible = true; const hgt = Math.max(0.2, D.p.y - S.G.y - 0.25); sonar.scale.set(1, hgt, 1); sonar.position.set(D.p.x, S.G.y + hgt / 2, D.p.z); sonar.material.opacity = 0.12 + Math.sin(t * 4) * 0.05; } else sonar.visible = false;
-    if(selL._on && S.rez === "linija") selL._p.set(DX + 1.1, S.sel, DZ);
-    if(drL._on) drL._p.set(D.p.x + 0.75, D.p.y + kyb + 0.05, D.p.z);
+    if(selL._on && S.rez === "linija") selL._p.set(DX + 1.45, S.sel, DZ);
+    if(drL._on) drL._p.set(D.p.x + 1.3, D.p.y + kyb + 0.05, D.p.z);
+    spind.visible = S.rez === "linija" && S.kb < 0.5 && Math.abs(D.p.x - DX) < 0.02 && !!vt && vt.grandine; if(spind.visible){ spind.position.set((0.2 + DX - 0.62) / 2, D.p.y, DZ * 0.5); spind.material.opacity = 0.55 + Math.sin(t * 5) * 0.2; }
     /* kiti objektai */
-    laiv.atnaujink(t, dt); sig.atnaujink(t, dt); kap.atnaujink(t, dt, S.kapK); if(vt) vt.atnaujink(t, dt);
+    laiv.atnaujink(t, dt); if(grand.atnaujink) grand.atnaujink(t, dt); sig.atnaujink(t, dt); kap.atnaujink(t, dt, S.kapK); if(vt) vt.atnaujink(t, dt);
     zymG.children.forEach(z => z.userData.at && z.userData.at(t, dt)); pavG.children.forEach(z => z.userData.at && z.userData.at(t, dt));
     if(rad) rad.atnaujink(t, dt);
     dal.kadras(dt);
@@ -231,6 +245,8 @@ export function kurk(cv, zl){
       if(vt){ sc.remove(vt.g); ismesk(vt.g); vt = null; }
       if(rad){ sc.remove(rad.g); ismesk(rad.g); rad = null; }
       vt = V.kurkVieta(i); S.lv = i; sc.add(vt.g); spalvink(vt);
+      { const sw = vt.sviesa || {}, hm = sw.hemi || [0xffffff, 0x6a7f99, 1.15], dv = sw.sv || [0xffffff, 1.5, [-10, 24, 16]];
+        hemi.color.setHex(hm[0]); hemi.groundColor.setHex(hm[1]); hemi.intensity = hm[2]; sv.color.setHex(dv[0]); sv.intensity = dv[1]; sv.position.set(dv[2][0], dv[2][1], dv[2][2]); }
       S.G = vt.tinklas; tink.position.set(S.G.x, S.G.y + 0.02, S.G.z);
       grand.g.visible = pad.visible = vt.grandine;
       laiv.g.visible = !!vt.laivas; if(vt.laivas){ laiv.g.position.set(vt.laivas.x, 0, vt.laivas.z); laiv.g.updateMatrixWorld(true); }
@@ -313,12 +329,12 @@ export function kurk(cv, zl){
     liudesys(){ laiv.operatorius("galvoja"); return anim(0.6, u => { D.ak = Math.sin(u * 18) * 0.25 * (1 - u); }).then(() => { D.ak = 0; }); },
     async finalas(ri){
       valykUzduoti(); drL._on = false; greitis = 1;
-      const kp0 = kap.g.position.clone(), virs = kp0.clone().add(_p0.set(0, 0.95, 0));
+      const kp0 = kap.g.position.clone(), virs = kp0.clone().add(_p0.set(0, KAB, 0));
       await skrisk(null, { p: virs.clone().add(_p0.set(0, 1.2, 0)), dur: S.rez === "linija" ? 1.6 : 1.2, zyme: false });
       await skrisk(null, { p: virs, dur: 0.6, zyme: false });
       dal.spjauk(kp0, { n: 24, sp: [0xffe27a, 0xffffff], v: 1.5, auk: 1.5, g: -0.3, dyd: 0.12, gyv: 1.2 });
-      const sek = () => { kap.g.position.copy(D.p).add(_p0.set(0, -0.95, 0)); };
-      const tiksl = vt && vt.laivas && S.rez === "linija" ? laivoAikst().add(_p0.set(0, 0.95, 0)) : virs.clone().add(_p0.set(0, 6, 0));
+      const sek = () => { kap.g.position.copy(D.p).add(_p0.set(0, -KAB, 0)); };
+      const tiksl = vt && vt.laivas && S.rez === "linija" ? laivoAikst().add(_p0.set(0, KAB - ANT + 0.08, 0)) : virs.clone().add(_p0.set(0, 6, 0));
       const pakil = new THREE.Vector3(DX, 1.8, DZ);
       if(S.rez === "linija" && vt.laivas){ await anim(1.6, u => { D.p.lerpVectors(virs, pakil, ease(u)); sek(); }); const p2 = D.p.clone(); await anim(1.2, u => { D.p.lerpVectors(p2, tiksl, ease(u)); D.p.y += Math.sin(u * Math.PI) * 1.2; sek(); }); }
       else { const p0 = D.p.clone(); await anim(1.8, u => { D.p.lerpVectors(p0, tiksl, ease(u)); sek(); }); }
@@ -336,7 +352,8 @@ export function kurk(cv, zl){
       const sw = S.W, sh = S.H, sm = S.mat, rez = S.rez, kb = S.kb, kbt = S.kbT, slv = S.lv;
       S.vieta(i);
       S.W = W; S.H = H; S.mat = { x: 0, y: 0, w: W, h: H }; r.setPixelRatio(1); r.setSize(W, H, false); proj(); kamTikslas();
-      cam.position.copy(KP); cam.lookAt(KT); stik.material.opacity = pav.material.opacity = 1 - S.kb; stik.visible = pav.visible = S.kb < 0.99; if(sc.fog) sc.fog.density = 0.03 * S.kb; fon.visible = S.kb < 0.99;
+      cam.position.copy(KP); cam.lookAt(KT); stik.material.opacity = 1 - S.kb; pav.material.opacity = 0.95 * (1 - S.kb); pav2.material.opacity = 0.4 * (1 - S.kb); stik.visible = pav.visible = pav2.visible = S.kb < 0.99; banguok(pav, 1, 0, 0.09, KP.x); banguok(pav2, 0.8, 2.1, 0.07, KP.x);
+      if(sc.fog) sc.fog.density = 0.03 * S.kb; fon.visible = S.kb < 0.99; grand.atnaujink && grand.atnaujink(1, 0.016);
       dr.g.position.copy(D.p); laiv.atnaujink(1, 0.016); if(vt) vt.atnaujink(1, 0.016);
       r.render(sc, cam); const url = cv.toDataURL("image/jpeg", 0.86);
       r.setPixelRatio(PR()); S.dydis(sw, sh, sm); S.rez = rez; S.kb = kb; S.kbT = kbt;
@@ -344,7 +361,7 @@ export function kurk(cv, zl){
       return { url, lv: slv };
     },
     /* testams */
-    _busena(){ return { rez: S.rez, R: S.R, dronas: D.v, kb: S.kb, anims: anims.length, kam: kp.toArray().map(x => +x.toFixed(2)), tankis: +tankis.toFixed(1), geom: r.info.memory.geometries, tex: r.info.memory.textures }; },
+    _busena(){ return { rez: S.rez, R: S.R, dronas: D.v, dp: D.p.toArray().map(x => +x.toFixed(2)), kb: S.kb, anims: anims.length, kam: kp.toArray().map(x => +x.toFixed(2)), tankis: +tankis.toFixed(1), geom: r.info.memory.geometries, tex: r.info.memory.textures }; },
     _ekrane(v){ const p = isPt(v) ? new THREE.Vector3(S.G.x + v[0] * TU, S.G.y, S.G.z - v[1] * TU) : new THREE.Vector3(0, v, 0); const q = ekrane(p); const b = cv.getBoundingClientRect(); return { x: q.x + b.left, y: q.y + b.top }; }
   });
   return S;
