@@ -8,7 +8,7 @@ export const MED = kaupoMedz(), SVM = new THREE.MeshBasicMaterial({ vertexColors
 const PL = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2);
 export const sav = m => { m.userData.savas = 1; return m; };
 /* išmeta tik savas (ne bendras) geometrijas ir medžiagas */
-export function ismesk(o){ if(!o) return; o.removeFromParent(); o.traverse(m => { if(m.userData.savas && m.geometry) m.geometry.dispose(); if(m.userData.savMat && m.material) m.material.dispose(); }); }
+export function ismesk(o){ if(!o) return; o.removeFromParent(); o.traverse(m => { if(m.userData.savas && m.geometry) m.geometry.dispose(); if(m.userData.savMat && m.material) m.material.dispose(); if(m.userData.tex) m.userData.tex.dispose(); }); }
 let _tx = null;
 export function tekst(){
   if(_tx) return _tx; const mk = f => { const c = document.createElement("canvas"); c.width = c.height = 128; f(c.getContext("2d")); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
