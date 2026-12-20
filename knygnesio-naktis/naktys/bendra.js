@@ -60,8 +60,8 @@ export function modeliai(K, R, E){
   /* rąstinė troba šiaudiniu stogu: priekis (+z) su durimis ir langais; o: w, d, h, sien, stog, akc, svies (langai šviečia), langai [x], beLango */
   const q0 = t => .035;
   M.troba = (m, o) => { o = o || {}; K.at(m); const w = o.w || 4.4, dd = o.d || 3.3, h = o.h || 2.1, RST = o.sien || 0x8a5f3c, j = K.j, y0 = .3, sh = o.sth || 1.9, zf = dd / 2 + .04, xd = -w * .24; K.j = .035;
-    K.b(w + .3, .4, dd + .3, 0x8f8b84, 0, .12, 0); K.b(w, h, dd, RST, 0, y0 + h / 2, 0); for(let q = 1; q < 6; q++) K.b(w + .07, .035, dd + .07, 0x5a3c26, 0, y0 + q * h / 6, 0);
-    for(const sx of [-1, 1]) for(const sz of [-1, 1]) K.b(.2, h, .2, 0x6f4a2e, sx * w / 2, y0 + h / 2, sz * dd / 2);
+    K.b(w + .3, .4, dd + .3, 0x8f8b84, 0, .12, 0); K.b(w, h, dd, RST, 0, y0 + h / 2, 0); if(!o.tinkas) for(let q = 1; q < 6; q++) K.b(w + .07, .035, dd + .07, 0x5a3c26, 0, y0 + q * h / 6, 0);
+    for(const sx of [-1, 1]) for(const sz of [-1, 1]) K.b(.2, h, .2, o.kamp || 0x6f4a2e, sx * w / 2, y0 + h / 2, sz * dd / 2);
     K.prism(w + .02, sh - .25, dd, RST, 0, y0 + h, 0); { const sg = o.stog || 0xc2ab6c, jj = K.j; K.j = .07; for(let q = 0; q < 4; q++) K.prism(w + .9 - q * .06, sh + q * .07, dd + 1.1 - q * .56, sg, 0, y0 + h - .1, 0); K.j = jj; } K.b(w + .95, .1, .16, 0x9a8450, 0, y0 + h + sh - .12, 0); for(const t of [.3, .54, .78]) for(const s of [-1, 1]) K.b(w + .93, .05, .1, 0x9a8450, 0, y0 + h - .08 + sh * (1 - t) + q0(t), s * t * (dd + 1.1) / 2 + s * .02);
     for(const sx of [-1, 1]){ K.b(.07, .7, .1, 0xf3ead2, sx * (w / 2 + .47), y0 + h + sh + .1, 0, 0, 0, .5); K.b(.07, .7, .1, 0xf3ead2, sx * (w / 2 + .47), y0 + h + sh + .1, 0, 0, 0, -.5); }
     K.b(.5, 1.0, .5, 0xa8563c, w * .22, y0 + h + sh * .55, -.35); K.b(.6, .1, .6, 0x8a4630, w * .22, y0 + h + sh * .55 + .52, -.35);
