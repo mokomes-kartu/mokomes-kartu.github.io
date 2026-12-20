@@ -1,12 +1,13 @@
-/* Knygnešio naktis – kliūčių vaizdai atkarpoje (LAIKINI: paprastos figūros, kad būtų galima išbandyti žaidimą; vėliau nupieš Fable).
+/* Knygnešio naktis – kliūčių vaizdai atkarpoje (rąstai, properšos, ledas, rogės, traukinys, garai, patrulis, sargo bokštelis, būda, vežimas, elementoriai).
    kurkKliutis(A, x0, n) → { g, kadras(b, t, dt), mortaY(b), mortaMatoma(b) }; b – slinkimo būsena (slinkimas.js). Takas – išilgai x, z = 0; kamera – iš +z.
    Atkarpa i prasideda ties x0, p 0–1 → x0 + p · LEN. Taisyklių čia nėra – tik rodoma būsena. */
-import { THREE, Kaupas, MED, sav, dekalas, tekst, modeliai, rnd, LEN, PI, smooth, lerp, clamp } from "./naktys/bendra.js";
+import { THREE, Kaupas, MED, SVM, sav, dekalas, tekst, modeliai, rnd, LEN, PI, smooth, lerp, clamp } from "./naktys/bendra.js";
+import { modeliai2 } from "./naktys/modeliai2.js";
 import { kurkZmogu, kurkSuni } from "./veikejai.js";
 const SOK_T = 0.55, KUP = 0.024;
 
 export function kurkKliutis(A, x0, n){
-  const g = new THREE.Group(), K = new Kaupas(700 + n * 31 + (A.i || 0)), R = rnd(900 + n * 13 + (A.i || 0)), M = modeliai(K, R, null), tx = tekst(), X = p => x0 + p * LEN, OB = [];
+  const g = new THREE.Group(), K = new Kaupas(700 + n * 31 + (A.i || 0)), R = rnd(900 + n * 13 + (A.i || 0)), M = modeliai(K, R, null), M2 = modeliai2(K, R, new Kaupas(1), M), tx = tekst(), X = p => x0 + p * LEN, OB = [];
   K.j = .04;
   const mat = (c, em, o) => { const m = new THREE.MeshLambertMaterial(Object.assign({ color: c, emissive: em || 0 }, o || {})); return m; };
   const mesh = (geo, m, x, y, z, tev) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.userData.savas = q.userData.savMat = 1; q.castShadow = q.receiveShadow = true; (tev || g).add(q); return q; };
@@ -27,27 +28,32 @@ export function kurkKliutis(A, x0, n){
       else if(k.v === "properša"){ const v = mesh(new THREE.CircleGeometry(1, 22).rotateX(-PI / 2), mat(0x1f3a6e, 0x0c1a36), xm, .015, 0); v.scale.set(w * .62, 1, 1.25); v.receiveShadow = false;
         for(let q = 0; q < 10; q++){ const a = q / 10 * PI * 2; K.at(); K.s(.11, 0xeef4fb, xm + Math.cos(a) * w * .62, .02, Math.sin(a) * 1.25, 1.3, .35, 1, 0); }
         if(k.skesta){ o.kup = mesh(new THREE.SphereGeometry(1, 12, 8), mat(0x5f7f48), X(k.b + KUP / 2), -.12, 0); o.kup.scale.set(KUP * LEN * .62, .32, .62); } }
-      else if(k.v === "tarpas"){ const v = mesh(new THREE.BoxGeometry(w, .5, 3.6), mat(0x0b0b14), xm, -.2, 0); v.castShadow = false; for(const x of [xa, xb]){ K.at(); K.b(.12, .16, 3.6, 0x6a3a2c, x, .02, 0); } }
+      else if(k.v === "tarpas"){ /* tarpas tarp namų: tamsi juosta per visą stogą (plokščia dalis ir abu šlaitai), mūro kraštai, apačioje – gatvės žiburys */
+        const tm = new THREE.MeshBasicMaterial({ color: 0x07070f }), dal = [[4.84, 0, .035, 0], [5.2, -4.72, -1.12, Math.atan(.5)], [7.6, 5.73, -1.8, -Math.atan(.55)]];
+        dal.forEach(([d, z, y, rx], q) => { const v = mesh(new THREE.BoxGeometry(w, .03, d), q ? tm : tm, xm, y, z); v.rotation.x = rx; v.castShadow = v.receiveShadow = false; if(q) v.userData.savMat = 0; });
+        for(const x of [xa - .08, xb + .08]){ K.at(); K.b(.16, .14, 4.84, 0x8a4630, x, .06, 0); K.b(.16, .14, 5.2, 0x8a4630, x, -1.09, -4.72, 0, 0, Math.atan(.5)); K.b(.16, .14, 7.6, 0x8a4630, x, -1.77, 5.73, 0, 0, -Math.atan(.55)); K.b(.2, .1, 4.9, 0xeef4fb, x, .15, 0); }
+        const zb = svytis(0xffc866, .5); zb.position.set(xm, .1, 1.2); zb.material.opacity = .35; g.add(zb); }
       else { M.rastas(xm, 0, -.1, 3, .24, PI / 2 - .75); }
     } else if(k.t === "led"){
       if(k.v === "cerpes"){ K.at(); const nn = Math.max(2, Math.round(w / .3)); for(let q = 0; q < nn; q++) K.b(w / nn * .96, .05, 2.6, q % 2 ? 0xa5543f : 0xc0664c, xa + (q + .5) * w / nn, .025, 0); }
-      else { const v = mesh(new THREE.BoxGeometry(w, .03, 2.5), mat(0xcfe6ff, 0x34506e), xm, .02, 0); v.castShadow = false; }
+      else { const v = mesh(new THREE.CircleGeometry(1, 22).rotateX(-PI / 2), mat(0xbfe0fa, 0x2c4a6a), xm, .03, 0); v.scale.set(w * .56, 1, 1.5); v.castShadow = false; for(let q = 0; q < 9; q++){ const a = q / 9 * PI * 2; K.at(); K.s(.17, 0xeef4fb, xm + Math.cos(a) * w * .56, .03, Math.sin(a) * 1.5, 1.4, .35, 1, 0); } }
       o.ply = mesh(new THREE.BoxGeometry(w * .8, .012, .05), new THREE.MeshBasicMaterial({ color: 0x1a2a40, transparent: true, opacity: .2 }), xm, .045, .1); o.ply.rotation.y = .4; o.ply.castShadow = false;
       o.ply2 = mesh(new THREE.BoxGeometry(w * .5, .012, .05), o.ply.material, xm + w * .1, .045, -.4); o.ply2.rotation.y = -.7; o.ply2.castShadow = false;
     } else if(k.t === "per"){
       if(k.v === "traukinys"){ K.at(); for(const x of [xm - .45, xm + .45]) K.b(.09, .1, 30, 0x55585f, x, .05, -6); for(let q = 0; q < 26; q++) K.b(1.3, .06, .22, 0x5a4434, xm, .02, 7 - q * 1.15);
         K.c(.05, .05, 2.2, 0x2a2a30, xa - .5, 0, -1.4, 6); o.sig = mesh(new THREE.SphereGeometry(.13, 10, 8), new THREE.MeshBasicMaterial({ color: 0x3fe07a }), xa - .5, 2.25, -1.32); o.sigS = svytis(0x3fe07a, .8); o.sig.add(o.sigS);
-        o.tr = grp(xm, 0, -60); for(let q = 0; q < 4; q++){ const bx = mesh(new THREE.BoxGeometry(1.25, q ? 1.4 : 1.6, 3), mat(q ? 0x6a3a2a : 0x23252b), 0, q ? .9 : 1, -q * 3.3, o.tr); bx.castShadow = false; }
-        o.tr.add(svytis(0xfff1c0, 1.6)); o.tr.children[o.tr.children.length - 1].position.set(0, 1.1, 1.6); }
+        /* garvežys su dviem vagonais (modelis išilgai x – pasukamas važiuoti link kameros) */
+        o.tr = grp(xm, 0, -60); const KT = new Kaupas(11), ET = new Kaupas(12); KT.j = .03; ET.j = 0; const MT = modeliai(KT, R, ET), M2T = modeliai2(KT, R, ET, MT), tg = new THREE.Group(); tg.rotation.y = -PI / 2; tg.position.z = -2.6; o.tr.add(tg);
+        M2T.garvezys(0, 0); M2T.vagonas(-8.2, 0, 0); M2T.vagonas(-13.2, 0, 1); KT.at(); ET.at(); tg.add(sav(KT.mesh(MED, false)), sav(ET.mesh(SVM, false))); const zb = svytis(0xfff1c0, 1.8); zb.position.set(2.4, 1.5, 0); tg.add(zb); }
       else { K.at(); K.b(Math.max(1.6, w * 1.2), .015, 30, 0xe4ebf3, xm, .012, -6);
         o.tr = grp(xm, 0, -60); const r = new Kaupas(5); r.j = 0; r.b(1.1, .5, 1.9, 0x6a4a2c, 0, .55, 0); r.b(1.15, .08, 2.3, 0x3a2a1a, 0, .25, 0); r.b(.08, .5, .08, 0x3a2a1a, .5, .5, .9); r.b(.08, .5, .08, 0x3a2a1a, -.5, .5, .9);
-        r.s(.32, 0x6a4a34, 0, .9, 1.9, 1, .9, 1.6); r.b(.3, .7, .3, 0x6a4a34, 0, .6, 2.4); o.tr.add(sav(r.mesh(MED))); const z = kurkZmogu("zandaras"); z.position.set(0, .55, -.3); z.rotation.y = PI / 2; o.tr.add(z); o.zm = z;
+        r.b(.05, .05, 1.5, 0x3a2a1a, .4, .75, 1.7); r.b(.05, .05, 1.5, 0x3a2a1a, -.4, .75, 1.7); r.at(new THREE.Matrix4().makeRotationY(-PI / 2).setPosition(0, 0, 2.5)); M2.arklys(r, 0x5a4030, 1.15); r.at(); o.tr.add(sav(r.mesh(MED))); const z = kurkZmogu("zandaras"); z.position.set(0, .55, -.3); z.rotation.y = PI / 2; o.tr.add(z); o.zm = z;
         o.var = svytis(0xffd040, .5); o.var.position.set(0, 1.3, 1.6); o.tr.add(o.var); }
     } else if(k.t === "uzd"){
       K.at(); K.c(.06, .05, 2.8, 0x2a2a30, xm, 0, -1.7, 6); const l = mesh(new THREE.BoxGeometry(.3, .34, .3), new THREE.MeshBasicMaterial({ color: 0xfff0b8 }), xm, 2.95, -1.7); l.castShadow = false; l.add(svytis(0xffd27a, 1.6));
       o.dem = dekalas(tx.ruoz, w * 1.5, 3.3, 0xffc65a, .6); o.dem.position.set(xm, .05, 0); g.add(o.dem);
       if(k.v === "dumai"){ K.at(); K.b(.7, 1.8, .7, 0xa8563c, xm - .4, .9, -2.6); K.b(.8, .12, .8, 0x8a4630, xm - .4, 1.82, -2.6); }
-      else { K.at(); K.b(1.4, 1.5, 3.4, 0x23252b, xm - 2.2, .9, -4.2); K.c(.25, .3, .9, 0x23252b, xm - 2.2, 1.6, -3.1, 8); }
+      else { K.at(); K.b(.9, .5, .9, 0xa8563c, xm - .6, .25, -2.9); K.c(.16, .16, 1.5, 0x2a2a30, xm - .6, .5, -2.9, 7); K.c(.22, .22, .12, 0x8a2a2a, xm - .6, 1.5, -2.9, 8); K.b(.7, .12, .12, 0x2a2a30, xm - .25, 1.85, -2.9); K.c(.13, .13, .5, 0x2a2a30, xm + .05, 1.4, -2.9, 6); }
       o.deb = []; for(let q = 0; q < 6; q++){ const s = debesis(k.v === "dumai" ? 0x8f96a8 : 0xe9eef6, 0); s.scale.set(2.4 + q % 3 * .7, 1.6 + q % 2 * .5, 1); o.deb.push(s); }
     } else if(k.t === "pat"){
       o.zm = zmogus(k.v === "kareivis" ? "kareivis" : "zandaras"); o.zm.userData.zib.add(svytis(0xffc866, .6));
@@ -68,6 +74,7 @@ export function kurkKliutis(A, x0, n){
       o.vg = grp(X(k.a), 0, -.95); const r = new Kaupas(9); r.j = .05; r.b(2.2, .45, 1.1, 0x7a5232, 0, .7, 0); r.b(2.3, .06, 1.2, 0x5a3a22, 0, .47, 0);
       for(const sx of [-.75, .75]) for(const sz of [-.6, .6]) r.c(.36, .36, .1, 0x4a3424, sx, .36, sz, 12, PI / 2);
       for(let q = 0; q < 7; q++) r.s(.42, [0xdcc068, 0xd0b45a, 0xe6cc78][q % 3], -.8 + q * .27, 1.05 + (q % 2) * .12, (q % 3 - 1) * .2, 1.2, .8, 1.1); r.b(.08, .08, 1.6, 0x5a3a22, 1.3, .55, 0, 0, -.3);
+      r.b(1.5, .05, .05, 0x5a3a22, 1.9, .8, .42); r.b(1.5, .05, .05, 0x5a3a22, 1.9, .8, -.42); r.at(new THREE.Matrix4().makeTranslation(2.5, 0, 0)); M2.arklys(r, 0x6a4a34, 1.15); r.at();
       o.vg.add(sav(r.mesh(MED)));
     } else if(k.t === "elem"){
       o.kn = mesh(new THREE.BoxGeometry(.34, .1, .26), mat(0xc23b34, 0x5a1010), X(k.a), .08, .35); o.kn.add(svytis(0xffd24a, .9)); o.kn.children[0].position.y = .25;

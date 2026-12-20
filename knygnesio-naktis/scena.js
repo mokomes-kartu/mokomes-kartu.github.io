@@ -64,7 +64,7 @@ export function kurk(cv){
 
   const S = { W: 300, H: 300, vis: { x: 0, y: 0, w: 300, h: 300 }, n: 0, t: 0, i: -1, x0: 0, p: 0, mx: 0, my: 0, morta: "laukia", mortaV: null, fz: "", kam: "slink", cut: true, kamL: 3, krat: 0, k: 0, kS: 0, pb: "", patrX: 0, patrB: null,
     g: null, gd: 3, gv: 0, sok: 0, sokV: 1, liudT: 0, gPag: false, saukT: 0, fov: 40, kur: .7, kurT: .7, tanH: .3, mokB: "", mokU: 0, rk: null };
-  let KR = null, karta = 0, AG = null, AGs = null, ZS = [], VT = null, RK = [], SP = []; const TW = [], FOTO = [1];      /* FOTO – naktys, kurių paveikslėliai jau nupiešti */
+  let KR = null, karta = 0, AG = null, AGs = null, ZS = [], VT = null, RK = [], SP = []; const TW = [], FOTO = [1, 2, 3, 4, 5, 6];      /* FOTO – naktys, kurių paveikslėliai jau nupiešti */
   const tw = (d, f, e, del) => new Promise(res => TW.push({ t: -(del || 0), d, f, e: e === false ? (u => u) : (e || ease), res }));
   const baik = () => { for(const q of TW.splice(0)) q.res(); };
   const _v = new THREE.Vector3(), _d = new THREE.Vector3(), _t = new THREE.Vector3(), vA = new THREE.Vector3(), vB = new THREE.Vector3(), kP = new THREE.Vector3(), kT = new THREE.Vector3(), menD = new THREE.Vector3(-.45, .78, .5).normalize();
@@ -110,7 +110,7 @@ export function kurk(cv){
       ZS.push(o);
     }
     for(const q of A.atviros || []){ const xa = x0 + q[0] * LEN, xb = x0 + q[1] * LEN, w = xb - xa, d = dekalas(tx.ruoz, w * 1.28, 3.5, 0xc4d6ff, .55); d.position.set((xa + xb) / 2, .045, 0); AG.add(d);
-      const st = new THREE.Mesh(new THREE.CylinderGeometry(w * .42, w * .5, 9, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfd2ff, transparent: true, opacity: .06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); st.position.set((xa + xb) / 2, 4.5, 0); st.userData.savas = st.userData.savMat = 1; AG.add(st); }
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(w * .42, w * .5, 9, 14, 1, true), new THREE.MeshBasicMaterial({ color: 0xbfd2ff, transparent: true, opacity: .035, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); st.position.set((xa + xb) / 2, 4.5, 0); st.userData.savas = st.userData.savMat = 1; AG.add(st); }
     if(D.n) AG.add(sav(D.mesh(MED)));
     AG.userData.kl = kurkKliutis(A, x0, S.n); AG.add(AG.userData.kl.g);
     if(A.tipas) vieta(A.tipas, i);
@@ -185,8 +185,11 @@ export function kurk(cv){
       .then(() => { if(my !== karta) return; S.mortaV = null; S.mokB = "linkteli"; kibirkstys(x + 1.2, 1.2, -.9, 16); return tw(1.25, u => { S.mokU = u; MK.langas(u); }); });
   }
   function leidinys(n){
-    if(!KR) return Promise.resolve(); const kn = new THREE.Group(), bx = new THREE.BoxGeometry(1, 1, 1), ms = [KNSP[((n || 1) - 1) % 6], 0xf3ead2, 0xe8c24a].map(c => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .35 }));
-    [[.56, .76, .09, 0, 0, 0, 0], [.52, .7, .065, .03, 0, 0, 1], [.34, .11, .1, 0, .15, .004, 2], [.34, .035, .1, 0, -.22, .004, 2], [.05, .76, .1, -.255, 0, .002, 2]].forEach(([w, h, d, x, y, z, m]) => { const o = new THREE.Mesh(bx, ms[m]); o.scale.set(w, h, d); o.position.set(x, y, z); kn.add(o); });
+    if(!KR) return Promise.resolve(); const kn = new THREE.Group(), bx = new THREE.BoxGeometry(1, 1, 1), ms = [KNSP[((n || 1) - 1) % 6], 0xf3ead2, 0xe8c24a, 0x4a4238].map(c => new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: .35 }));
+    /* knyga (1, 2, 5 naktys) arba laikraštis (3 – „Lietuviškasis balsas“, 4 – „Aušra“, 6 – „Lietuvos aidas“) */
+    const laikr = n === 3 || n === 4 || n === 6, eil = []; if(laikr) for(const x of [-.145, .145]) for(let q = 0; q < 6; q++) eil.push([.25, .024, .04, x, .12 - q * .075, .004, 3]);
+    (laikr ? [[.64, .86, .03, 0, 0, 0, 1], [.56, .1, .04, 0, .34, .004, 0], [.56, .018, .04, 0, .265, .004, 3], [.56, .018, .04, 0, .2, .004, 3], [.012, .5, .04, 0, -.07, .004, 3]].concat(eil)
+      : [[.56, .76, .09, 0, 0, 0, 0], [.52, .7, .065, .03, 0, 0, 1], [.34, .11, .1, 0, .15, .004, 2], [.34, .035, .1, 0, -.22, .004, 2], [.05, .76, .1, -.255, 0, .002, 2]]).forEach(([w, h, d, x, y, z, m]) => { const o = new THREE.Mesh(bx, ms[m]); o.scale.set(w, h, d); o.position.set(x, y, z); kn.add(o); });
     const MK = KR.mok, p0 = new THREE.Vector3(MK.x + MK.langasP[0], MK.langasP[1], MK.langasP[2] + .3); kn.position.copy(p0); kn.scale.setScalar(.2); sc.add(kn);
     return tw(2.5, u => { cam.getWorldDirection(_d); _t.copy(cam.position).addScaledVector(_d, 4.4); _t.y += .55; const a = easeOut(Math.min(1, u / .45)), isk = smooth(.86, 1, u);
       kn.position.lerpVectors(p0, _t, a); kn.position.y += Math.sin(a * PI) * .8 + isk * 2.4; kn.scale.setScalar(lerp(.2, 1, a) * (1 - isk * .8)); kn.quaternion.copy(cam.quaternion); kn.rotateY(Math.sin(u * 8) * .35 + (1 - a) * 7); kn.rotateZ(Math.sin(u * 6) * .08);

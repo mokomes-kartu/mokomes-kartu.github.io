@@ -94,9 +94,10 @@ export function kurkVieta(tipas, i, st){
     O.k(.022, .05, 0xe8a23a, .13, .33, 0, 4, 0, 0, -PI / 2 - .4);
     peleda = new THREE.Group(); peleda.position.set(1.1, 2.3, -1.5); peleda.add(sav(O.mesh(MED))); g.add(peleda);
   } else if(tipas === "keltininkas"){
+    if(st.kelt === "tiltelis"){ K.at(M.T4(3.4, 0, -3.6, .25)); K.b(4.6, .1, 1.1, 0x8a6a48, 0, .28, 0); for(let q = 0; q < 9; q++) K.b(.05, .12, 1.1, 0x5a4634, -2.1 + q * .52, .29, 0); for(const sx of [-2.2, 0, 2.2]){ K.b(.09, 1, .09, 0x6f4a2e, sx, .7, -.5); } K.b(4.6, .07, .07, 0x6f4a2e, 0, 1.15, -.5); K.c(.2, .2, .34, 0x9a7a4a, -1.2, .33, .2, 8); K.b(.5, .4, .4, 0x8a5a32, 1.4, .53, .15, .4); K.at(); } else {
     const vsp = st.vand || [0x2f4f86, 0x16284e], v = new THREE.Mesh(new THREE.CircleGeometry(1, 26).rotateX(-PI / 2), new THREE.MeshLambertMaterial({ color: vsp[0], emissive: vsp[1] })); v.scale.set(4.6, 1, 2.5); v.position.set(3.4, .035, -4.1); v.userData.savas = v.userData.savMat = 1; v.receiveShadow = true; g.add(v);
     const bl = dekalas(tx.apsk, 2.6, .5, 0xcfe0ff, .5); bl.position.set(3.9, .05, -4.3); g.add(bl);
-    M.valtis(M.T4(2.3, .02, -2.3, .35), [0x7a5a3a, 0x5a6a5a, 0x8a4a3a][i % 3]); M.nendres(5.3, 0, -2.5, 7); M.nendres(.5, 0, -3.3, 6); M.nendres(6, 0, -4.8, 6);
+    M.valtis(M.T4(2.3, .02, -2.3, .35), [0x7a5a3a, 0x5a6a5a, 0x8a4a3a][i % 3]); M.nendres(5.3, 0, -2.5, 7); M.nendres(.5, 0, -3.3, 6); M.nendres(6, 0, -4.8, 6); }
     K.at(); K.c(.07, .06, 1.1, 0x5a4634, 1.0, 0, -1.6, 6); K.c(.07, .06, .9, 0x5a4634, 3.7, 0, -1.5, 6); E.b(.18, .22, .18, 0xffd27a, 1.0, 1.22, -1.6); K.k(.17, .14, 0x2a2a30, 1.0, 1.33, -1.6, 4, 0, PI / 4); glow(1.1, -1.3, 3.2, 2.6, .5); V.sviesa = [1.2, 1.3, -1];
   } else {
     const dar = tipas === "daraktorius";

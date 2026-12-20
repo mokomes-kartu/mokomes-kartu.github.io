@@ -59,11 +59,11 @@ export function modeliai2(K, R, E, M){
   /* ---------- geležinkelio stotis ---------- */
   M2.begiai = (xa, xb, z, y) => { K.at(); const j = K.j; K.j = .03; for(const dz of [-.36, .36]) K.b(xb - xa, .09, .08, 0x7a808c, (xa + xb) / 2, (y || 0) + .11, z + dz); for(let x = xa + .3; x < xb; x += .66) K.b(.22, .07, 1.2, 0x4a3a2c, x, (y || 0) + .035, z); K.j = j; };
   M2.ratai = (xs, z, r, sp) => { for(const sx of xs) for(const sz of [-.68, .58]) K.c(r, r, .1, sp || 0x1c1c20, sx, r, z + sz, 10, PI / 2); };
-  M2.vagonas = (x, z, tip, sp) => { K.at(T4(x, 0, z)); K.b(4.7, .2, 1.5, 0x2a2a30, 0, .62, 0); M2.ratai([-1.5, 1.5], 0, .34); K.b(.5, .12, .12, 0x2a2a30, 2.55, .6, 0); const c = sp || rs([0x7a3a2a, 0x5a4a3a, 0x3f5a4a]);
+  M2.vagonas = (x, z, tip, sp, m) => { K.at(m || T4(x, 0, z)); K.b(4.7, .2, 1.5, 0x2a2a30, 0, .62, 0); M2.ratai([-1.5, 1.5], 0, .34); K.b(.5, .12, .12, 0x2a2a30, 2.55, .6, 0); const c = sp || rs([0x7a3a2a, 0x5a4a3a, 0x3f5a4a]);
     if(tip === 1){ K.b(4.5, .9, 1.45, 0x3a3a40, 0, 1.17, 0); for(let q = 0; q < 6; q++) K.s(.45, 0x17171a, -1.7 + q * .7, 1.6, (q % 2 - .5) * .4, 1.1, .6, 1, 0); }
     else if(tip === 2){ K.b(4.5, .12, 1.45, 0x5a4634, 0, .78, 0); for(let q = 0; q < 3; q++) K.c(.2, .19, 4.2, 0x8a6240, -2.1, 1.05 + (q === 2 ? .36 : 0), q === 2 ? 0 : (q - .5) * .42, 7, 0, 0, -PI / 2); }
     else { K.b(4.5, 1.75, 1.45, c, 0, 1.6, 0); K.b(4.7, .1, 1.7, 0x2a2a30, 0, 2.52, 0); K.b(1.1, 1.5, .05, 0x2a2a30, 0, 1.55, .74); for(let q = 0; q < 8; q++) K.b(.04, 1.75, .03, 0x2a2a30, -2.1 + q * .6, 1.6, .735); } K.at(); };
-  M2.garvezys = (x, z) => { at(T4(x, 0, z)); const J = 0x23252b; K.c(.72, .72, 3.3, J, -1.1, 1.5, 0, 12, 0, 0, -PI / 2); K.c(.76, .76, .12, 0x8a2a2a, 2.1, 1.5, 0, 12, 0, 0, -PI / 2); K.b(1.6, 2, 1.7, J, -1.9, 1.75, 0); K.b(1.9, .12, 1.9, 0x8a2a2a, -1.9, 2.8, 0);
+  M2.garvezys = (x, z, m) => { at(m || T4(x, 0, z)); const J = 0x23252b; K.c(.72, .72, 3.3, J, -1.1, 1.5, 0, 12, 0, 0, -PI / 2); K.c(.76, .76, .12, 0x8a2a2a, 2.1, 1.5, 0, 12, 0, 0, -PI / 2); K.b(1.6, 2, 1.7, J, -1.9, 1.75, 0); K.b(1.9, .12, 1.9, 0x8a2a2a, -1.9, 2.8, 0);
     K.c(.2, .28, .9, J, 1.5, 2.15, 0, 8); K.c(.3, .3, .1, J, 1.5, 3.05, 0, 8); K.s(.3, 0xe8c24a, .4, 2.2, 0, 1, .8, 1, 1); K.b(4.6, .22, 1.5, J, -.4, .72, 0); M2.ratai([-1.6, -.5, .6], 0, .5, 0x8a2a2a); M2.ratai([1.7], 0, .3, 0x8a2a2a);
     K.prism(1.5, .5, .9, 0x8a2a2a, 2.5, .2, 0, PI / 2, 0, 0); E.s(.17, 0xfff0b8, 2.24, 1.5, 0, 1, 1, 1, 1); langas(-1.9, 2.1, .86, .5, .5, true, J);
     K.b(2.4, 1.4, 1.5, J, -4.3, 1.42, 0); M2.ratai([-5, -3.6], 0, .34); for(let q = 0; q < 4; q++) K.s(.4, 0x17171a, -5 + q * .5, 2.1, 0, 1.1, .6, 1, 0); at0(); };
@@ -79,7 +79,7 @@ export function modeliai2(K, R, E, M){
   M2.kaminas = (x, y, z, h, w) => { w = w || .6; K.at(); K.b(w, h, w, rs([0xa8563c, 0x9a4a36]), x, y + h / 2, z); K.b(w + .12, .12, w + .12, 0x8a4630, x, y + h, z); K.b(w + .14, .09, w + .14, SN, x, y + h + .1, z); };
   M2.stoglangis = (x, y, z, lit) => { at(T4(x, y, z)); K.b(.9, .8, .7, 0xd9cdb8, 0, .4, 0); K.prism(.8, .45, 1.1, SN, 0, .8, 0, PI / 2); langas(0, .42, .36, .42, .46, lit); at0(); };
   /* varpinė – sluoksniais siaurėjantis bokštas su kupolu */
-  M2.varpine = (m, k, sp) => { at(m); const B = sp || 0xf1ece0; let y = 0, w = 3 * k; for(let q = 0; q < 4; q++){ const h = (4 - q * .5) * k; K.b(w, h, w, B, 0, y + h / 2, 0); K.b(w + .25, .22, w + .25, 0xd9d2c4, 0, y + h, 0); if(q) langas(0, y + h * .5, w / 2 + .02, .4 * k, h * .5, q === 2); y += h; w *= .8; }
+  M2.varpine = (m, k, sp) => { at(m); k = k || 1; const B = sp || 0xf1ece0; let y = 0, w = 3 * k; for(let q = 0; q < 4; q++){ const h = (4 - q * .5) * k; K.b(w, h, w, B, 0, y + h / 2, 0); K.b(w + .25, .22, w + .25, 0xd9d2c4, 0, y + h, 0); if(q) langas(0, y + h * .5, w / 2 + .02, .4 * k, h * .5, q === 2); y += h; w *= .8; }
     K.s(w * .62, 0x5a7a6a, 0, y + w * .2, 0, 1, 1.1, 1, 1); K.c(.12 * k, .05 * k, 1.4 * k, 0xe8c24a, 0, y + w * .7, 0, 5); K.b(.5 * k, .08, .08, 0xe8c24a, 0, y + w * .7 + 1 * k, 0); K.b(w + .5, .1, w + .5, SN, 0, y + .06, 0); at0(); };
   M2.kupolas = m => { at(m); const B = 0xe8c8b8; K.b(7, 6, 7, B, 0, 3, 0); K.prism(7.4, 1.6, 7.4, SN, 0, 6, 0); K.c(2.3, 2.3, 2, B, 0, 7, 0, 10); K.s(2.5, 0x4a6a5a, 0, 9, 0, 1, .95, 1, 1); K.s(2.52, SN, 0, 9.5, 0, .7, .6, .7, 1); K.c(.5, .4, 1.1, B, 0, 11.2, 0, 8); K.s(.5, 0xe8c24a, 0, 12.5, 0, 1, .7, 1, 1); K.b(.08, .9, .08, 0xe8c24a, 0, 13.2, 0);
     for(const x of [-2, 0, 2]) langas(x, 3.4, 3.52, .6, 1.5, x === 0); at0(); };
@@ -87,7 +87,8 @@ export function modeliai2(K, R, E, M){
     for(const x of [-3, -1, 1, 3]) langas(x, 3, 4.02, .7, 2, R() < .5); at0(); };
   /* Gedimino kalnas su bokštu ir vėliava */
   M2.pilis = (x, z, k) => { K.at(T4(x, 0, z)); K.s(9 * k, 0x3a4a52, 0, -1.5 * k, 0, 1.6, .75, 1.1, 1); K.s(7 * k, SN, 0, .2 * k, 0, 1.3, .62, .9, 1); K.c(1.5 * k, 1.35 * k, 4.2 * k, 0xa8563c, 0, 4.2 * k, 0, 8); K.c(1.6 * k, 1.6 * k, .3 * k, 0x8a4630, 0, 8.4 * k, 0, 8); for(let q = 0; q < 8; q++){ const a = q / 8 * PI * 2; K.b(.4 * k, .5 * k, .4 * k, 0x8a4630, Math.cos(a) * 1.45 * k, 8.95 * k, Math.sin(a) * 1.45 * k, -a); }
-    K.c(.05 * k, .04 * k, 2.2 * k, 0x2a2a30, 0, 8.7 * k, 0, 4); K.b(1.1 * k, .22 * k, .03, 0xe8c24a, .6 * k, 10.6 * k, 0); K.b(1.1 * k, .22 * k, .03, 0x3f7a4a, .6 * k, 10.38 * k, 0); K.b(1.1 * k, .22 * k, .03, 0xc23b34, .6 * k, 10.16 * k, 0); E.at(T4(x, 0, z)); E.b(.35 * k, .6 * k, .05, 0xffc65a, 0, 6.6 * k, 1.42 * k); E.at(); K.at(); };
+    /* vėliavos nėra: 1918 m. vasarį miestas okupuotas, trispalvė bokšte iškelta tik 1919 m. sausio 1 d. */
+    K.b(3.4 * k, .12 * k, 3.4 * k, 0xeef4fb, 0, 8.76 * k, 0); E.at(T4(x, 0, z)); E.b(.35 * k, .6 * k, .05, 0xffc65a, 0, 6.6 * k, 1.42 * k); E.at(); K.at(); };
   /* arklys (rogėms ir vežimui): stovi išilgai x, galva į +x */
   M2.arklys = (K2, sp, k) => { const c = sp || 0x6a4a34; k = k || 1; K2.s(1, c, 0, .95 * k, 0, .62 * k, .36 * k, .3 * k); for(const x of [-.4, .4]) for(const z of [-.15, .15]) K2.c(.07 * k, .055 * k, .72 * k, c, x * k, 0, z * k, 5); K2.c(.17 * k, .12 * k, .6 * k, c, .5 * k, 1 * k, 0, 6, 0, 0, -.75); K2.s(1, c, .98 * k, 1.5 * k, 0, .26 * k, .15 * k, .13 * k); for(const z of [-.09, .09]) K2.k(.045 * k, .13 * k, c, .82 * k, 1.63 * k, z * k, 4); K2.c(.05 * k, .01, .6 * k, 0x2a2018, -.6 * k, 1.05 * k, 0, 4, 0, 0, 2.3); K2.s(1, 0x2a2018, .68 * k, 1.42 * k, 0, .08 * k, .3 * k, .05 * k); };
   return M2;
