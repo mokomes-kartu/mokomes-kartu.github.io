@@ -21,7 +21,7 @@ import { THREE, lerp, clamp, smooth, ease, easeOut, kurkDaleles } from "./lipdym
 import { kurkMorta, kurkZmogu, kurkSuni } from "./veikejai.js";
 import { kurkKliutis } from "./kliutys.js";                /* kitos kliūtys (laikinos figūros) */
 import { LEN, SEGW, PI, MED, sav, ismesk, dekalas, tekst, Kaupas } from "./naktys/bendra.js";
-const NAKTYS = { 1: () => import("./naktys/n1.js") };
+const NAKTYS = { 1: () => import("./naktys/n1.js"), 2: () => import("./naktys/n2.js"), 3: () => import("./naktys/n3.js"), 4: () => import("./naktys/n4.js"), 5: () => import("./naktys/n5.js"), 6: () => import("./naktys/n6.js") };
 const KNSP = [0xb5523a, 0x3f6e9e, 0x5a7a3a, 0x7a4a8a, 0xb07a1a, 0x8a2a3a], ZZ = -1.95;      /* ZZ – žandarų su žibintais eilė už tako */
 
 export function kurk(cv){
@@ -40,18 +40,18 @@ export function kurk(cv){
   const L1 = new THREE.PointLight(0xffc070, 0, 10, 1.7), L2 = new THREE.PointLight(0xffb860, 0, 10, 1.7); sc.add(L1, L2);      /* L1 – artimiausias žibintas, L2 – langas arba persekiotojo žibintas */
   sc.fog = new THREE.Fog(0xffffff, 20, 90);
   /* dangus: gradientas su mėnulio švytėjimu, žvaigždės, mėnulio diskas (visada kadro viršuje, dešinėje) */
-  const DG = new THREE.Group(); sc.add(DG);
+  const DG = new THREE.Group(), ZV = []; sc.add(DG);
   const dang = new THREE.Mesh(new THREE.SphereGeometry(600, 24, 14), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
     uniforms: { v: { value: new THREE.Color() }, h: { value: new THREE.Color() }, m: { value: new THREE.Color() }, a: { value: new THREE.Color() }, sd: { value: new THREE.Vector3(0, 1, 0) }, ss: { value: new THREE.Color(0x9fb4ff) } },
     vertexShader: "varying vec3 d;\nvoid main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
     fragmentShader: "uniform vec3 v, h, m, a, sd, ss; varying vec3 d;\nvoid main(){ vec3 n = normalize(d); float y = n.y; vec3 c = y > 0. ? mix(mix(h, m, smoothstep(0., .2, y)), v, smoothstep(.1, .8, y)) : mix(h, a, smoothstep(0., -.06, y)); float s = max(0., dot(n, sd)); c += ss * (pow(s, 500.) * .45 + pow(s, 50.) * .3 + pow(s, 7.) * .12);\n gl_FragColor = vec4(c, 1.);\n#include <colorspace_fragment>\n}" }));
   dang.renderOrder = -10; dang.frustumCulled = false; DG.add(dang);
   { const P = []; let a = 7; const R = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }; for(let q = 0; q < 460; q++){ const y = .1 + R() * .9, th = R() * PI * 2, rr = Math.sqrt(1 - y * y); P.push(Math.cos(th) * rr * 560, y * 560, Math.sin(th) * rr * 560); }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); const z = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.9, sizeAttenuation: false, color: 0xdfe8ff, fog: false, depthTest: false })); z.renderOrder = -9; z.frustumCulled = false; DG.add(z);
-    const g2 = new THREE.BufferGeometry(); g2.setAttribute("position", new THREE.Float32BufferAttribute(P.slice(0, 150), 3)); const z2 = new THREE.Points(g2, new THREE.PointsMaterial({ size: 3.1, sizeAttenuation: false, color: 0xfff6dc, fog: false, depthTest: false })); z2.renderOrder = -9; z2.frustumCulled = false; DG.add(z2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); const z = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.9, sizeAttenuation: false, color: 0xdfe8ff, fog: false, depthTest: false })); z.renderOrder = -9; z.frustumCulled = false; DG.add(z); ZV.push(z);
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute("position", new THREE.Float32BufferAttribute(P.slice(0, 150), 3)); const z2 = new THREE.Points(g2, new THREE.PointsMaterial({ size: 3.1, sizeAttenuation: false, color: 0xfff6dc, fog: false, depthTest: false })); z2.renderOrder = -9; z2.frustumCulled = false; DG.add(z2); ZV.push(z2); }
   const men = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshBasicMaterial({ color: 0xfff7e0, fog: false, depthTest: false })); men.renderOrder = -8; men.frustumCulled = false; men.scale.setScalar(21); DG.add(men);
   { const m = new THREE.MeshBasicMaterial({ color: 0xeadfc2, fog: false, depthTest: false }); for(const [x, y, k] of [[-.3, .25, .24], [.28, -.2, .3], [.2, .45, .13], [-.35, -.4, .16]]){ const c = new THREE.Mesh(men.geometry, m); c.position.set(x, y, .01); c.scale.setScalar(k); c.renderOrder = -7; men.add(c); } }
-  const dal = kurkDaleles(280); sc.add(dal.obj);
+  const dal = kurkDaleles(420); sc.add(dal.obj);
   const tx = tekst(), ziedas = k => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx.apsk, color: 0xffc866, transparent: true, opacity: .6, blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(k); s.userData.savMat = 1; return s; };
   const DEB = []; for(let q = 0; q < 4; q++){ const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx.apsk, color: 0x93a6da, transparent: true, opacity: .3, depthWrite: false, fog: false })); s.scale.set(150 + q * 45, 24 + q * 8, 1); s.renderOrder = -6; DG.add(s); DEB.push(s); }
   /* veikėjai: Morta, persekiotojas (patrulis) su žibintu, šuo, šauktukas „pastebėta“ */
@@ -73,6 +73,8 @@ export function kurk(cv){
   function dangus(d){
     const u = dang.material.uniforms; u.v.value.setHex(d.virs); u.h.value.setHex(d.hor); u.m.value.setHex(d.vid); u.a.value.setHex(d.rukas);
     sc.fog.color.setHex(d.rukas); sc.fog.near = d.rN; sc.fog.far = d.rF; r.setClearColor(d.rukas); pus.color.setHex(d.pusD); pus.groundColor.setHex(d.pusZ); pus.intensity = d.pusI; sv.color.setHex(d.svSp); sv.intensity = d.svI; menD.fromArray(d.menD).normalize();
+    /* mėnulis, žvaigždės ir debesys (lietingą naktį mėnulis blausus, žvaigždžių nėra) */
+    men.material.color.setHex(d.menSp || 0xfff7e0); men.children.forEach(q => { q.visible = !d.menSp; }); u.ss.value.setHex(d.menSv == null ? 0x9fb4ff : d.menSv); ZV.forEach(q => { q.visible = d.zv !== 0; }); DEB.forEach(q => { q.material.opacity = d.deb == null ? .3 : d.deb; q.material.color.setHex(d.debSp || 0x93a6da); });
   }
   function valykAtk(visi){ ismesk(AGs); AGs = null; if(visi){ ismesk(AG); AG = null; ZS = []; VT = null; } }
   function atstatyk(){
@@ -238,7 +240,8 @@ export function kurk(cv){
       RK.forEach((s, q) => { const L = 40, x = (((q * 9.7 + t * (.25 + q % 3 * .12) - kT.x) % L) + L) % L - L / 2; s.position.set(kT.x + x, .65 + (q % 3) * .5, q % 5 === 4 ? 2.6 : -2.8 - (q % 4) * 3.3); s.material.opacity = .16 * smooth(L / 2, L / 2 - 7, Math.abs(x)); });
       SP.forEach((s, q) => { const L = 40, x = (((q * 8.3 + 3 - kT.x) % L) + L) % L - L / 2; s.position.set(kT.x + x, 6.4, -5 - (q % 3) * 4.6); s.material.opacity = .1 * smooth(L / 2, L / 2 - 6, Math.abs(x)) * (.8 + .2 * Math.sin(t * .7 + q * 2)); });
       { const dm = S.fz === "mok" ? KR.mok : VT; if(dm && dm.dumai && Math.random() < dt * 6) dal.spjauk(_v.set((dm === VT ? VT.g.position.x : KR.mok.x) + dm.dumai[0], dm.dumai[1], dm.dumai[2]), { n: 1, sp: [0x9aa6c8, 0x7f8db3], v: .12, auk: .55, g: -.12, dyd: .42, gyv: 3.4, alf: .3, aug: 1.5 }); }
-      if(KR.lapai && Math.random() < dt * KR.lapai.daz) dal.spjauk(_v.set(kT.x + (Math.random() - .4) * 24, 4.5 + Math.random() * 3, -6 + Math.random() * 9), { n: 1, sp: KR.lapai.sp, v: .35, g: .26, dyd: .12, gyv: 7, alf: .95 });
+      /* krintantys lapai, sniegas, lietus, jonvabaliai – pagal naktį */
+      if(KR.lapai){ const lp = KR.lapai; for(let k = dt * lp.daz; k > 0; k -= 1) if(Math.random() < k) dal.spjauk(_v.set(kT.x + (Math.random() - .4) * 24, (lp.y == null ? 4.5 : lp.y) + Math.random() * (lp.yp == null ? 3 : lp.yp), -6 + Math.random() * 10), { n: 1, sp: lp.sp, v: lp.v == null ? .35 : lp.v, g: lp.g == null ? .26 : lp.g, dyd: lp.dyd || .12, gyv: lp.gyv || 7, alf: lp.alf || .95, auk: lp.auk || 0 }); }
       KR.kadras(dt, t); sv.target.position.copy(kT); sv.position.copy(kT).addScaledVector(menD, 70);
     }
     dal.kadras(dt); proj(dt);

@@ -94,13 +94,13 @@ export function kurkVieta(tipas, i, st){
     O.k(.022, .05, 0xe8a23a, .13, .33, 0, 4, 0, 0, -PI / 2 - .4);
     peleda = new THREE.Group(); peleda.position.set(1.1, 2.3, -1.5); peleda.add(sav(O.mesh(MED))); g.add(peleda);
   } else if(tipas === "keltininkas"){
-    const v = new THREE.Mesh(new THREE.CircleGeometry(1, 26).rotateX(-PI / 2), new THREE.MeshLambertMaterial({ color: 0x2f4f86, emissive: 0x16284e })); v.scale.set(4.6, 1, 2.5); v.position.set(3.4, .035, -4.1); v.userData.savas = v.userData.savMat = 1; v.receiveShadow = true; g.add(v);
+    const vsp = st.vand || [0x2f4f86, 0x16284e], v = new THREE.Mesh(new THREE.CircleGeometry(1, 26).rotateX(-PI / 2), new THREE.MeshLambertMaterial({ color: vsp[0], emissive: vsp[1] })); v.scale.set(4.6, 1, 2.5); v.position.set(3.4, .035, -4.1); v.userData.savas = v.userData.savMat = 1; v.receiveShadow = true; g.add(v);
     const bl = dekalas(tx.apsk, 2.6, .5, 0xcfe0ff, .5); bl.position.set(3.9, .05, -4.3); g.add(bl);
     M.valtis(M.T4(2.3, .02, -2.3, .35), [0x7a5a3a, 0x5a6a5a, 0x8a4a3a][i % 3]); M.nendres(5.3, 0, -2.5, 7); M.nendres(.5, 0, -3.3, 6); M.nendres(6, 0, -4.8, 6);
     K.at(); K.c(.07, .06, 1.1, 0x5a4634, 1.0, 0, -1.6, 6); K.c(.07, .06, .9, 0x5a4634, 3.7, 0, -1.5, 6); E.b(.18, .22, .18, 0xffd27a, 1.0, 1.22, -1.6); K.k(.17, .14, 0x2a2a30, 1.0, 1.33, -1.6, 4, 0, PI / 4); glow(1.1, -1.3, 3.2, 2.6, .5); V.sviesa = [1.2, 1.3, -1];
   } else {
     const dar = tipas === "daraktorius";
-    M.troba(T4(2.7, -3.6, 0), { akc, stog, svies: true, sien: dar ? 0x7d5636 : 0x8f6540, langai: dar ? [.2, 1.55] : [.95] });
+    M.troba(T4(2.7, -3.6, 0), Object.assign({ akc, stog, svies: true, sien: dar ? 0x7d5636 : 0x8f6540, langai: dar ? [.2, 1.55] : [.95] }, st.troba));
     glow(dar ? 3.7 : 3.6, -1.2, 4.4, 2.8, .6);
     if(dar){ K.at(); K.b(1.3, .08, .36, 0x8a6a48, 4.4, .42, -1.55); for(const x of [3.9, 4.9]) K.b(.08, .4, .3, 0x6f4a2e, x, .2, -1.55); [[0x8f2f2a, 4.2], [0x3f6a4a, 4.45], [0x7a4a2a, 4.3]].forEach(([c, x], q) => K.b(.3, .07, .22, c, x, .5 + q * .075, -1.55, q * .5)); }
     else { M.tvora(-.6, -1.5, .95, -1.5, 0); M.tvora(1.9, -1.5, 5.6, -1.5, 0); K.at(); for(const x of [1.0, 1.85]){ K.b(.13, 1.25, .13, 0x6f4a2e, x, .62, -1.5); } K.b(1.05, .1, .13, 0x6f4a2e, 1.42, 1.25, -1.5); if(i % 3 === 0) M.malkos(5.6, 0, -2.3, .2); else if(i % 3 === 2) M.kupeta(6.1, 0, -3.2, .8); }
@@ -121,7 +121,7 @@ export function kurkVieta(tipas, i, st){
 /* ---------- slapta mokykla (finalo pabaiga): troba, užsidegantis langas, vaikų siluetai, daraktorius prie durų ---------- */
 export function kurkMokykla(st){
   st = st || {}; const g = new THREE.Group(), K = new Kaupas(77), E = new Kaupas(5), R = rnd(313), M = modeliai(K, R, E), tx = tekst(), w = 4.8, x0 = 2.7, z0 = -3.6; K.j = .04;
-  M.troba(M.T4(x0, 0, z0), { w, akc: st.akc || 0x3f7a8a, stog: st.stog, beLango: true, langai: [w * .2] }); M.tvora(-3.5, -1.6, .6, -1.6, 0); M.tvora(5.4, -1.6, 9, -1.6, 0); M.malkos(6.3, 0, -2.6, .15); M.krumas(-1.5, 0, -2.6, .6, 0xb5682e);
+  M.troba(M.T4(x0, 0, z0), Object.assign({ akc: st.akc || 0x3f7a8a, stog: st.stog }, st.troba, { w, beLango: true, langai: [w * .2] })); M.tvora(-3.5, -1.6, .6, -1.6, 0); M.tvora(5.4, -1.6, 9, -1.6, 0); M.malkos(6.3, 0, -2.6, .15); M.krumas(-1.5, 0, -2.6, .6, 0xb5682e);
   K.at(); K.b(1.2, .08, .34, 0x8a6a48, 4.6, .42, -1.62); for(const x of [4.15, 5.05]) K.b(.08, .4, .3, 0x6f4a2e, x, .2, -1.62);
   g.add(sav(K.mesh(MED)));
   const lx = x0 + w * .2, ly = .3 + 2.1 * .6, lz = z0 + 1.65 + .115, lm = new THREE.MeshBasicMaterial({ color: 0x24324f }), lang = new THREE.Mesh(new THREE.PlaneGeometry(.74, .74), lm); lang.position.set(lx, ly, lz); lang.userData.savas = lang.userData.savMat = 1; g.add(lang);
