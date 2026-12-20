@@ -5,45 +5,11 @@
    Visa gyvybė – už grandinės (z ≤ −2), kad neužstotų skalės ir drono. */
 import { THREE, Kaupas, rnd, triuksmas, smooth, kurkDaleles } from "../lipdymas.js";
 import { DUGNAS } from "../pasaulis.js";
-import { MAT, mesh, bas, juosta, veduokle } from "../modeliai.js";
+import { mesh, bas, juosta, veduokle } from "../modeliai.js";
+import { zuviesGeo, kurkBuri, kurkZuvedra, kurkMeduza } from "./bendra.js";
 
 const PI = Math.PI, TORT = new THREE.TorusGeometry(1, 0.018, 5, 28), TORS = new THREE.TorusGeometry(1, 0.3, 6, 14);
 const LX = -5.6, LZ = -9;                                  /* švyturio vieta */
-
-/* žuvis: priekis į +x, ilgis ~1.2 (didinama pagal rūšį) */
-function zuviesGeo(nug, sonas, pelekas){
-  const k = new Kaupas(61); k.j = 0.02;
-  k.s(0.5, sonas, 0, -0.01, 0, 1, 0.36, 0.2, 1); k.s(0.46, nug, 0, 0.045, 0, 1, 0.3, 0.18, 1);
-  for(const s of [1, -1]) k.s(0.035, 0x16202e, 0.34, 0.03, 0.085 * s, 1, 1, 0.5, 0);
-  veduokle(k, [[-0.4, 0, 0], [-0.74, 0.21, 0], [-0.62, 0, 0], [-0.74, -0.21, 0]], pelekas);
-  veduokle(k, [[0.12, 0.13, 0], [-0.22, 0.12, 0], [-0.12, 0.3, 0]], pelekas);
-  veduokle(k, [[0.1, -0.14, 0], [-0.1, -0.13, 0], [-0.05, -0.27, 0]], pelekas);
-  return k.geom();
-}
-function kurkBuri(g, geo, n, dyd, o){
-  const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), n); m.frustumCulled = false; g.add(m);
-  const r = rnd(o.seed || 5), F = []; for(let i = 0; i < n; i++) F.push({ x: (r() - 0.5) * o.ilg, y: (r() - 0.5) * o.auk, z: (r() - 0.5) * o.gyl, f: r() * 6.28, d: dyd * (0.8 + r() * 0.4) });
-  const D = new THREE.Object3D();
-  return t => { const kel = o.plotis + o.ilg, cx = ((t * o.v + (o.faze || 0)) % kel + kel) % kel - kel / 2, kr = o.v > 0 ? 1 : -1, cy = o.y + Math.sin(t * 0.23 + (o.faze || 0)) * (o.bang || 0.6);
-    for(let i = 0; i < n; i++){ const f = F[i]; D.position.set(cx + f.x, cy + f.y + Math.sin(t * 1.7 + f.f) * 0.09, o.z + f.z); D.rotation.set(0, (kr > 0 ? 0 : PI) + Math.sin(t * 8 + f.f) * 0.13, Math.sin(t * 0.23 + (o.faze || 0) + 1.4) * 0.08 * kr); D.scale.setScalar(f.d); D.updateMatrix(); m.setMatrixAt(i, D.matrix); }
-    m.instanceMatrix.needsUpdate = true; };
-}
-function kurkZuvedra(){
-  const g = new THREE.Group(), k = new Kaupas(71); k.j = 0.015;
-  k.s(0.16, 0xfbfaf5, 0, 0, 0, 1.9, 0.75, 0.8, 1); k.s(0.09, 0xfbfaf5, 0.3, 0.07, 0, 1, 1, 1, 1); k.k(0.03, 0.13, 0xffb020, 0.37, 0.06, 0, 5, 0, 0, -PI / 2);
-  k.b(0.2, 0.02, 0.14, 0xd9dfe6, -0.36, 0.02, 0); for(const s of [1, -1]) k.s(0.016, 0x16202e, 0.35, 0.1, 0.06 * s, 1, 1, 1, 0);
-  g.add(mesh(k));
-  const sp = s => { const w = new THREE.Group(), q = new Kaupas(73); q.j = 0.015; q.b(0.24, 0.025, 0.5, 0xe9edf2, 0, 0, 0.25 * s, 0.12 * s); q.b(0.16, 0.02, 0.36, 0xcfd6de, -0.05, 0, 0.64 * s, 0.3 * s); q.b(0.1, 0.018, 0.16, 0x2b3444, -0.11, 0, 0.86 * s, 0.45 * s); w.add(mesh(q)); g.add(w); return w; };
-  const a = sp(1), b = sp(-1);
-  return { g, mosuok(t, kiek){ const u = Math.sin(t) * 0.6 * kiek + 0.15; a.rotation.x = -u; b.rotation.x = u; } };
-}
-function kurkMeduza(){
-  const g = new THREE.Group();
-  const kup = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 6, 0, PI * 2, 0, PI / 2), bas(0xe6f0ff, { transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })); g.add(kup);
-  for(let a = 0; a < 4; a++){ const z = new THREE.Mesh(TORS, bas(0xf0a8d8, { transparent: true, opacity: 0.75, depthWrite: false })); z.scale.setScalar(0.085); z.rotation.x = PI / 2; z.position.set(Math.cos(a * PI / 2 + 0.7) * 0.15, 0.16, Math.sin(a * PI / 2 + 0.7) * 0.15); g.add(z); }
-  const ct = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.3, 0.28, 12, 1, true), bas(0xe6f0ff, { transparent: true, opacity: 0.28, depthWrite: false, side: THREE.DoubleSide })); ct.position.y = -0.13; g.add(ct);
-  return { g, kup, ct };
-}
 
 export function kurkUosta(){
   const g = new THREE.Group(), r = rnd(2026), n = triuksmas(41), jud = [];

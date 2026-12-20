@@ -1,5 +1,6 @@
 /* Gelmių dronas – piešiniai. Nupiešta (Fable): dronas, laivas su operatore, grandinė, kapsulė (modeliai.js), 1 vieta – Baltijos uostas (vietos/v0.js).
-   Dar laikinos figūros: vietos 2–6, žymės, signalas, pavojai, radiniai.
+   2–4 vietos – koralų rifas, Arkties ledai, povandeninis vulkanas (vietos/v1–v3.js), pavojų juostos (pavojai.js).
+   Dar laikinos figūros: vietos 5–6, žymės, signalas, radiniai.
    Scena (scena.js) iš čia ima tik objektus ir jų kadrų funkcijas; vietą, judėjimą ir žaidimo būsenas valdo pati.
    Visos funkcijos grąžina { g: THREE.Object3D, atnaujink?(t, dt, ...) }.
 
@@ -20,9 +21,13 @@ import { THREE, Kaupas } from "./lipdymas.js";
 import { DUGNAS } from "./pasaulis.js";
 import { mesh, bas } from "./modeliai.js";
 import { kurkUosta } from "./vietos/v0.js";
+import { kurkRifa } from "./vietos/v1.js";
+import { kurkLedus } from "./vietos/v2.js";
+import { kurkVulkana } from "./vietos/v3.js";
+export { kurkPavoju } from "./pavojai.js";
 export { kurkDrona, kurkLaiva, kurkGrandine, kurkKapsule } from "./modeliai.js";
 
-/* ---- žemiau – dar LAIKINOS figūros (vietos 2–6, žymės, signalas, pavojai, radiniai) ---- */
+/* ---- žemiau – dar LAIKINOS figūros (vietos 5–6, žymės, signalas, radiniai) ---- */
 const VIETOS = [
   { dangus: [0x7fc4f0, 0xe4f4ff], vanduo: [0x3fa0c8, 0x0b3a5c], dug: 0xd9c38f, laivas: { x: 8.1, z: -1.2 }, tinklas: { x: 16, z: -4 } },
   { dangus: [0x4fb6f0, 0xd8f6ff], vanduo: [0x2ec4c8, 0x0a4f74], dug: 0xf0dfb0, laivas: { x: 8.1, z: -1.2 }, tinklas: { x: 16, z: -4 } },
@@ -33,6 +38,9 @@ const VIETOS = [
 ];
 export function kurkVieta(i){
   if(i === 0) return kurkUosta();
+  if(i === 1) return kurkRifa();
+  if(i === 2) return kurkLedus();
+  if(i === 3) return kurkVulkana();
   const v = VIETOS[i], g = new THREE.Group(), k = new Kaupas(20 + i);
   k.b(90, 0.6, 46, v.dug, 0, DUGNAS - 0.3, -12);                                     /* dugnas */
   for(let a = 0; a < 26; a++){ const x = (a * 7.3 % 60) - 30, z = -6 - (a * 5.1 % 30); k.s(0.6 + (a % 4) * 0.4, v.dug - 0x181818, x, DUGNAS + 0.1, z, 1.4, 0.6, 1.1); }
@@ -67,13 +75,6 @@ export function kurkSignala(){
   const b = new THREE.Mesh(new THREE.OctahedronGeometry(0.24), bas(0xff8ac4)); g.add(b);
   const p = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.03, 6, 28), bas(0xff3d9a, { transparent: true, opacity: 0.6, depthWrite: false })); g.add(p);
   return { g, atnaujink(t){ b.rotation.y = t * 2; const u = (t * 0.8) % 1; p.scale.setScalar(1 + u * 1.4); p.material.opacity = 0.7 * (1 - u); } };
-}
-
-export function kurkPavoju(tipas){
-  const g = new THREE.Group(), col = { vejas: 0xbfe3ff, banga: 0xffffff, srove: 0xff6b4a, meduzos: 0xff8ad8, karstis: 0xff8a1f, ledas: 0xdff3ff }[tipas] || 0xff6b4a;
-  const juo = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 0.86), bas(0xff4a3a, { transparent: true, opacity: 0.32, depthWrite: false })); juo.position.x = 1.5; g.add(juo);
-  const rod = []; for(let a = 0; a < 7; a++){ const m = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 3), bas(col)); m.rotation.z = -Math.PI / 2; g.add(m); rod.push(m); }
-  return { g, atnaujink(t){ rod.forEach((m, a) => { m.position.set(((t * 1.6 + a * 1.2) % 8.2) - 2.6, Math.sin(t * 3 + a) * 0.2, 0.05); }); } };
 }
 
 const RAD = [0xf4f1e8, 0xffa51f, 0xffc0cb, 0xc0c8d8, 0xff8a5a, 0xc8a0ff, 0xff5a3a, 0x7fd3a0, 0x5a6472, 0xb07a3a];
