@@ -71,7 +71,7 @@ window.MK_T = {
   fuel: "Kuras",
   cards: "Komandų kortelės",
   logEmpty: "Čia matysi kiekvienos komandos skaičiavimą.",
-  routeQ: (S, G, M, hz) => `Nuvesk droną nuo <b>${S}</b> iki signalo ties <b>${G}</b>. Kuro užteks tik <b>${M} komandoms</b> – pirma apskaičiuok, tada rinkis korteles.` + (hz ? ` <span class="hzl">Raudonoje juostoje (stipri srovė ar vėjo gūsis) sustoti negalima, praskristi – galima.</span>` : ""),
+  routeQ: (S, G, M, hz) => `Nuvesk droną nuo <b>${S}</b> iki signalo ties <b>${G}</b>. Kuro užteks tik <b>${M} komandoms</b> – pirma apskaičiuok, tada rinkis korteles.` + (hz ? ` <span class="hzl">Raudonoje juostoje – pavojus (vėjo gūsis, srovė, medūzos, ledas ar karštas vanduo): sustoti joje negalima, praskristi – galima.</span>` : ""),
   outOf: "Ši komanda išvestų droną už skalės ribų – ji nevykdoma.",
   notDiv: (x, v) => `${x} nesidalija iš ${v} be liekanos – ši komanda nevykdoma.`,
   hitHaz: n => `Dronas sustojo raudonoje juostoje ties ${n}.`,

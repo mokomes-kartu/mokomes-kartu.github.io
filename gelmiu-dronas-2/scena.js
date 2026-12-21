@@ -20,7 +20,7 @@
    Kamera tiesės režime stovi jūros lygio aukštyje (y = 0) – vandens paviršius visada tiesi horizonto linija;
    viskas po vandeniu nuspalvinama per „akvariumo stiklą“ (scena atrodo kaip jūros pjūvis).
    Visi pažadai išsisprendžia ir tada, kai viduryje įkeliama kita vieta. Scena taisyklių nesprendžia – tik rodo. */
-import { THREE, lerp, clamp, ease, easeOut, kurkDaleles } from "./lipdymas.js";
+import { THREE, lerp, clamp, ease, easeOut, kurkDaleles, Kaupas } from "./lipdymas.js";
 import { RMAX, VIRSUS, DUGNAS, DX, DZ, MX, TU, KABO, STIKLAS } from "./pasaulis.js";
 import * as V from "./vaizdai.js";
 
@@ -89,14 +89,13 @@ export function kurk(cv, zl){
   const sel = band(0xffd23f, 0.55); sel.visible = false; sc.add(sel);
   /* koordinačių plokštuma (sonaro tinklelis) */
   const tink = new THREE.Group(); tink.visible = false; sc.add(tink);
-  { const lm = new THREE.MeshBasicMaterial({ color: 0x9fecff, transparent: true, opacity: 0.75, depthWrite: false }), am = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    for(let i = -5; i <= 5; i++){ if(!i) continue; const a = new THREE.Mesh(new THREE.BoxGeometry(10.6 * TU, 0.02, 0.06), lm); a.position.set(0, 0.03, -i * TU); tink.add(a);
-      const b = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 10.6 * TU), lm); b.position.set(i * TU, 0.03, 0); tink.add(b); }
-    const ax = new THREE.Mesh(new THREE.BoxGeometry(11.4 * TU, 0.05, 0.09), am); ax.position.set(0.2, 0.05, 0); tink.add(ax);
-    const ay = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 11.4 * TU), am); ay.position.set(0, 0.05, -0.2); tink.add(ay);
-    const ka = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 10), am); ka.rotation.z = -Math.PI / 2; ka.position.set(5.95 * TU, 0.05, 0); tink.add(ka);
-    const kb = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 10), am); kb.rotation.x = -Math.PI / 2; kb.position.set(0, 0.05, -5.95 * TU); tink.add(kb);
-    for(let i = -5; i <= 5; i++) for(let j = -5; j <= 5; j++){ const d = new THREE.Mesh(new THREE.CircleGeometry(0.05, 8), lm); d.rotation.x = -Math.PI / 2; d.position.set(i * TU, 0.04, -j * TU); tink.add(d); } }
+  /* tinklelio linijos ir mazgai – vienas sujungtas tinklas, ašys su rodyklėmis – kitas (2 piešimo kvietiniai vietoj ~140) */
+  { const kl = new Kaupas(1), ka = new Kaupas(2); kl.j = ka.j = 0;
+    for(let i = -5; i <= 5; i++){ if(!i) continue; kl.b(10.6 * TU, 0.02, 0.06, 0x9fecff, 0, 0.03, -i * TU); kl.b(0.06, 0.02, 10.6 * TU, 0x9fecff, i * TU, 0.03, 0); }
+    for(let i = -5; i <= 5; i++) for(let j = -5; j <= 5; j++) kl.c(0.05, 0.05, 0.01, 0x9fecff, i * TU, 0.035, -j * TU, 8);
+    ka.b(11.4 * TU, 0.05, 0.09, 0xffffff, 0.2, 0.05, 0); ka.b(0.09, 0.05, 11.4 * TU, 0xffffff, 0, 0.05, -0.2);
+    ka.k(0.16, 0.42, 0xffffff, 5.75 * TU, 0.05, 0, 10, 0, 0, -Math.PI / 2); ka.k(0.16, 0.42, 0xffffff, 0, 0.05, -5.75 * TU, 10, -Math.PI / 2);
+    tink.add(new THREE.Mesh(kl.geom(), new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.75, depthWrite: false })), new THREE.Mesh(ka.geom(), new THREE.MeshBasicMaterial({ vertexColors: true }))); }
   const ziedG = new THREE.TorusGeometry(0.3, 0.06, 6, 24); ziedG.rotateX(Math.PI / 2); const tskG = new THREE.CircleGeometry(0.14, 12); tskG.rotateX(-Math.PI / 2);
   const zied = (col) => new THREE.Mesh(ziedG, new THREE.MeshBasicMaterial({ color: col }));
   const tSel = zied(0xffd23f); tSel.visible = false; tink.add(tSel);
@@ -377,7 +376,7 @@ export function kurk(cv, zl){
       r.setPixelRatio(PR()); r.setSize(S.W, S.H, false); if(was) S.veikia(true); return url;
     },
     /* testams */
-    _busena(){ return { rez: S.rez, R: S.R, dronas: D.v, dp: D.p.toArray().map(x => +x.toFixed(2)), kb: S.kb, anims: anims.length, kam: kp.toArray().map(x => +x.toFixed(2)), tankis: +tankis.toFixed(1), geom: r.info.memory.geometries, tex: r.info.memory.textures }; },
+    _busena(){ return { rez: S.rez, R: S.R, dronas: D.v, dp: D.p.toArray().map(x => +x.toFixed(2)), kb: S.kb, anims: anims.length, kam: kp.toArray().map(x => +x.toFixed(2)), tankis: +tankis.toFixed(1), geom: r.info.memory.geometries, tex: r.info.memory.textures, tri: r.info.render.triangles, kv: r.info.render.calls, pr: r.getPixelRatio() }; },
     _ekrane(v){ const p = isPt(v) ? new THREE.Vector3(S.G.x + v[0] * TU, S.G.y, S.G.z - v[1] * TU) : new THREE.Vector3(0, v, 0); const q = ekrane(p); const b = cv.getBoundingClientRect(); return { x: q.x + b.left, y: q.y + b.top }; }
   });
   return S;
