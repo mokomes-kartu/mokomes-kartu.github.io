@@ -5,7 +5,7 @@ export const RMAX = 12;            /* didžiausia padala, kurią gali rodyti ska
 export const VIRSUS = 13.6;        /* matomo dangaus viršus */
 export const DUGNAS = -13.4;       /* jūros dugnas (žemiau padalos −12) */
 export const DX = 1.55, DZ = 0.45; /* drono vieta prie grandinės (dešinėje, truputį arčiau kameros) */
-export const MX = 3.5;             /* žymių (žuvis, žuvėdra, plūdės su skaičiais) stulpelis */
+export const MX = 3.3;             /* žymių (žuvis, žuvėdra, plūdės su skaičiais) stulpelis */
 export const TU = 1;               /* koordinačių plokštumos langelio dydis */
-export const KABO = 1.15;          /* kiek virš dugno dronas kybo plokštumos režime */
+export const KABO = 0.9;           /* kiek virš dugno dronas kybo plokštumos režime */
 export const STIKLAS = 7;          /* „akvariumo stiklo“ plokštuma: viskas, kas po vandeniu ir už jos, nuspalvinama vandens atspalviu */

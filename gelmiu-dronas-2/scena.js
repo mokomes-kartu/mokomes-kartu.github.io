@@ -104,8 +104,10 @@ export function kurk(cv, zl){
   const gidX = new THREE.Mesh(new THREE.BoxGeometry(1, 0.03, 0.05), gidM), gidY = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 1), gidM); gidX.visible = gidY.visible = false; tink.add(gidX, gidY);
   const tZ = new THREE.Group(); tink.add(tZ);                        /* taškai ir rezultato žiedai */
   const spind = new THREE.Mesh(new THREE.BoxGeometry(DX - 0.62 - 0.2, 0.035, 0.035), new THREE.MeshBasicMaterial({ color: 0x7fe9ff, transparent: true, opacity: 0.7, depthWrite: false })); spind.visible = false; sc.add(spind);
-  const sonar = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fe6ff, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
+  const sonar = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1, 18, 1, true), new THREE.MeshBasicMaterial({ color: 0x8fe6ff, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
   sonar.visible = false; sc.add(sonar);
+  const zem = new THREE.Group(); { const a = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.3, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, fog: false })); a.rotation.x = -Math.PI / 2; const b = new THREE.Mesh(new THREE.CircleGeometry(0.09, 12), new THREE.MeshBasicMaterial({ color: 0x7fe9ff, side: THREE.DoubleSide, fog: false })); b.rotation.x = -Math.PI / 2; zem.add(a, b); }
+  zem.visible = false; sc.add(zem);                                   /* taškas ant dugno tiksliai po dronu */
 
   /* ---------- etiketės (HTML virš drobės) ---------- */
   const etk = (cls, txt) => { const e = document.createElement("div"); e.className = "zl " + cls; const s = document.createElement("span"); s.textContent = txt; e.appendChild(s); zl.appendChild(e); e._p = new THREE.Vector3(); e._on = false; e.style.display = "none"; return e; };
@@ -198,7 +200,7 @@ export function kurk(cv, zl){
     S.kb += (S.kbT - S.kb) * (1 - Math.exp(-dt * 3.5)); if(Math.abs(S.kbT - S.kb) < 0.002) S.kb = S.kbT;
     stik.material.opacity = 1 - S.kb; pav.material.opacity = 0.95 * (1 - S.kb); pav2.material.opacity = 0.4 * (1 - S.kb); stik.visible = pav.visible = pav2.visible = S.kb < 0.99;
     if(pav.visible){ banguok(pav, t, 0, 0.09, kp.x); banguok(pav2, t * 0.8, 2.1, 0.07, kp.x); }
-    if(sc.fog) sc.fog.density = 0.03 * S.kb; fon.visible = S.kb < 0.99;
+    if(sc.fog) sc.fog.density = S.kb * 0.62 / Math.max(12, kp.distanceTo(kt)); fon.visible = S.kb < 0.99;
     /* dronas */
     const vel = _p0.copy(D.p).sub(D.pp).divideScalar(Math.max(dt, 1e-3)); D.pp.copy(D.p);
     const kryp = clamp(vel.x * 0.12, -0.5, 0.5), kil = clamp(vel.y * 0.035, -0.35, 0.35);
@@ -209,8 +211,9 @@ export function kurk(cv, zl){
     if((D.pp2 > 0) !== (D.p.y > 0) && D.pp2 != null) dal.spjauk(_p1.set(D.p.x, 0.05, D.p.z), { n: 22, sp: [0xffffff, 0xcff4ff], v: 2.6, auk: 3, g: 9, dyd: 0.16, gyv: 0.7 });
     D.pp2 = D.p.y;
     if(po && S.rez !== "tinklas"){ D.burb -= dt * (1 + vel.length() * 0.5); if(D.burb < 0){ D.burb = 0.22; dal.spjauk(_p1.set(D.p.x - 0.2, D.p.y + 0.2, D.p.z), { n: 1, sp: [0xe8fbff], v: 0.25, auk: 1.4, g: -0.6, dyd: 0.09, gyv: 1.6, aug: 0.5 }); } }
-    dr.atnaujink(t, dt, { po, greitis: Math.min(1, vel.length() / 10) });
-    if(S.rez === "tinklas" && S.kb > 0.3){ sonar.visible = true; const hgt = Math.max(0.2, D.p.y - S.G.y - 0.25); sonar.scale.set(1, hgt, 1); sonar.position.set(D.p.x, S.G.y + hgt / 2, D.p.z); sonar.material.opacity = 0.12 + Math.sin(t * 4) * 0.05; } else sonar.visible = false;
+    dr.atnaujink(t, dt, { po, greitis: Math.min(1, vel.length() / 10), tinkle: S.rez === "tinklas" }); dr.g.scale.setScalar(1 - 0.42 * S.kb);
+    if(S.rez === "tinklas" && S.kb > 0.3){ sonar.visible = zem.visible = true; const hgt = Math.max(0.2, D.p.y - S.G.y - 0.2); sonar.scale.set(1, hgt, 1); sonar.position.set(D.p.x, S.G.y + hgt / 2, D.p.z); sonar.material.opacity = 0.26 + Math.sin(t * 4) * 0.06;
+      zem.position.set(D.p.x, S.G.y + 0.06, D.p.z); zem.scale.setScalar(1 + Math.sin(t * 4) * 0.08); } else sonar.visible = zem.visible = false;
     if(selL._on && S.rez === "linija") selL._p.set(DX + 1.45, S.sel, DZ);
     if(drL._on) drL._p.set(D.p.x + 1.3, D.p.y + kyb + 0.05, D.p.z);
     spind.visible = S.rez === "linija" && S.kb < 0.5 && Math.abs(D.p.x - DX) < 0.02 && !!vt && vt.grandine; if(spind.visible){ spind.position.set((0.2 + DX - 0.62) / 2, D.p.y, DZ * 0.5); spind.material.opacity = 0.55 + Math.sin(t * 5) * 0.2; }
@@ -340,25 +343,38 @@ export function kurk(cv, zl){
       else { const p0 = D.p.clone(); await anim(1.8, u => { D.p.lerpVectors(p0, tiksl, ease(u)); sek(); }); }
       laiv.operatorius("dziaugiasi"); S.kapK = 1;
       if(ri != null && ri >= 0){
-        rad = V.kurkRadini(ri); sc.add(rad.g); const r0 = kap.g.position.clone().add(_p0.set(0, 0.4, 0.3));
-        await anim(0.9, u => { rad.g.position.copy(r0).add(_p0.set(0, easeOut(u) * 1.5, 0)); rad.g.scale.setScalar(0.2 + easeOut(u) * 1.1); });
+        rad = V.kurkRadini(ri); sc.add(rad.g); const r0 = kap.g.position.clone().add(_p0.set(0, 0.4, 0.9));          /* radinys iškyla priešais droną ir sustoja virš jo */
+        await anim(1.1, u => { rad.g.position.copy(r0).add(_p0.set(0, easeOut(u) * (KAB + 1.15), -0.5 * u)); rad.g.scale.setScalar(0.2 + easeOut(u) * 1.25); });
         dal.spjauk(rad.g.position, { n: 30, sp: [0xffd23f, 0xffffff, 0xff8ac4], v: 2.4, auk: 1, g: 1.5, dyd: 0.13, gyv: 1 });
       }
       await laukti(0.9);
     },
     skubink(){ greitis = 4; },
-    foto(i, W, H){
-      const was = S.gyvas; S.veikia(false);
+    foto(i, W, H, o){
+      o = o || {}; const was = S.gyvas; S.veikia(false);
       const sw = S.W, sh = S.H, sm = S.mat, rez = S.rez, kb = S.kb, kbt = S.kbT, slv = S.lv;
       S.vieta(i);
-      S.W = W; S.H = H; S.mat = { x: 0, y: 0, w: W, h: H }; r.setPixelRatio(1); r.setSize(W, H, false); proj(); kamTikslas();
+      S.W = W; S.H = H; S.mat = { x: 0, y: (o.py || 0) * H * 2, w: W, h: H }; r.setPixelRatio(1); r.setSize(W, H, false); proj(); kamTikslas();
+      if(o.kam){ KP.set(o.kam[0], o.kam[1], o.kam[2]); KT.set(o.kam[3], o.kam[4], o.kam[5]); } if(o.dronas) D.p.set(o.dronas[0], o.dronas[1], o.dronas[2]); const ft = o.t || 1;
+      if(o.tinklas){ S.rez = "tinklas"; S.kb = 1; tink.visible = true; kamTikslas(); if(o.dronas) D.p.copy(vietaTinkle(o.dronas)); }
       cam.position.copy(KP); cam.lookAt(KT); stik.material.opacity = 1 - S.kb; pav.material.opacity = 0.95 * (1 - S.kb); pav2.material.opacity = 0.4 * (1 - S.kb); stik.visible = pav.visible = pav2.visible = S.kb < 0.99; banguok(pav, 1, 0, 0.09, KP.x); banguok(pav2, 0.8, 2.1, 0.07, KP.x);
-      if(sc.fog) sc.fog.density = 0.03 * S.kb; fon.visible = S.kb < 0.99; grand.atnaujink && grand.atnaujink(1, 0.016);
-      dr.g.position.copy(D.p); laiv.atnaujink(1, 0.016); if(vt) vt.atnaujink(1, 0.016);
-      r.render(sc, cam); const url = cv.toDataURL("image/jpeg", 0.86);
+      if(sc.fog) sc.fog.density = S.kb * 0.62 / Math.max(12, KP.distanceTo(KT)); fon.visible = S.kb < 0.99; grand.atnaujink && grand.atnaujink(1, 0.016);
+      dr.g.position.copy(D.p); dr.g.scale.setScalar(1 - 0.42 * S.kb); for(let a = 0; a < 40; a++) dr.atnaujink(ft, 0.05, { po: D.p.y < -0.15, greitis: 0, tinkle: S.rez === "tinklas" }); laiv.atnaujink(ft, 0.016); kap.atnaujink(ft, 0.016, 1);
+      if(vt){ for(let a = 0; a < (o.zingsniai || 1); a++) vt.atnaujink(ft - ((o.zingsniai || 1) - 1 - a) * 0.1, 0.1); }
+      sonar.visible = zem.visible = S.rez === "tinklas"; if(sonar.visible){ const hgt = D.p.y - S.G.y - 0.2; sonar.scale.set(1, hgt, 1); sonar.position.set(D.p.x, S.G.y + hgt / 2, D.p.z); zem.position.set(D.p.x, S.G.y + 0.06, D.p.z); }
+      spind.visible = false; cam.position.copy(KP); cam.lookAt(KT);
+      r.render(sc, cam); const url = cv.toDataURL("image/jpeg", o.kok || 0.86); tink.visible = false; sonar.visible = zem.visible = false;
       r.setPixelRatio(PR()); S.dydis(sw, sh, sm); S.rez = rez; S.kb = kb; S.kbT = kbt;
       if(was) S.veikia(true);
       return { url, lv: slv };
+    },
+    /* kolekcijos radinio ženkliukas (meniu paveikslėliams iškepti) */
+    fotoRad(i, Dd, fonas){
+      const was = S.gyvas; S.veikia(false); const m = V.kurkRadini(i), sc2 = new THREE.Scene(); sc2.background = new THREE.Color(fonas == null ? 0xe6f5fc : fonas);
+      sc2.add(new THREE.HemisphereLight(0xffffff, 0x8fa3b8, 1.3)); const dl = new THREE.DirectionalLight(0xffffff, 1.5); dl.position.set(-3, 6, 5); sc2.add(dl); sc2.add(m.g); m.atnaujink(0.42); m.g.traverse(q => { if(q.material && q.material.blending === THREE.AdditiveBlending) q.visible = false; });
+      const c2 = new THREE.PerspectiveCamera(30, 1, 0.1, 50); c2.position.set(0, 0.25, 3.5); c2.lookAt(0, 0, 0);
+      r.setPixelRatio(1); r.setSize(Dd, Dd, false); r.render(sc2, c2); const url = cv.toDataURL("image/jpeg", 0.9); ismesk(m.g);
+      r.setPixelRatio(PR()); r.setSize(S.W, S.H, false); if(was) S.veikia(true); return url;
     },
     /* testams */
     _busena(){ return { rez: S.rez, R: S.R, dronas: D.v, dp: D.p.toArray().map(x => +x.toFixed(2)), kb: S.kb, anims: anims.length, kam: kp.toArray().map(x => +x.toFixed(2)), tankis: +tankis.toFixed(1), geom: r.info.memory.geometries, tex: r.info.memory.textures }; },

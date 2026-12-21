@@ -16,28 +16,19 @@ let S = null;
 try{ S = kurk(cv, $("zl")); }catch(e){ console.warn(e); }
 
 /* ================= meniu ================= */
-const FOTO = {};                                       /* laikini meniu paveikslėliai iš scenos (vėliau – iš anksto nupiešti failai) */
-function fotoEile(){
-  if(!S) return; const eile = [["h", 0, 960, 440]].concat([0, 1, 2, 3, 4, 5].map(i => ["l" + i, i, 240, 210])).filter(x => !FOTO[x[0]]);
-  const kitas = () => { if(!eile.length || !menu.isConnected || menu.hidden) return; const [k, i, w, h] = eile.shift();
-    try{ FOTO[k] = S.foto(i, w, h).url; }catch(e){ FOTO[k] = ""; } dekFoto(); setTimeout(kitas, 30); };
-  setTimeout(kitas, 60);
-}
-function dekFoto(){
-  if(FOTO.h) $("heroArt").innerHTML = `<img src="${FOTO.h}" alt="">`;
-  document.querySelectorAll(".mk-lvl").forEach((b, i) => { const a = b.querySelector(".mk-lvl-art"); if(FOTO["l" + i] && a && !a.querySelector("img")) a.innerHTML = `<img src="${FOTO["l" + i]}" alt="">`; });
-}
+/* meniu paveikslėliai – iš anksto iškepti iš 3D scenų (vaizdai/herojus.jpg, l1–l6.jpg, r1–r10.jpg) */
+$("heroArt").innerHTML = `<img src="vaizdai/herojus.jpg" alt="" width="1440" height="660">`;
 function renderCol(prev){
   const n = solved(), got = gotN(n), rank = T.ranks[got >= 10 ? 4 : got >= 8 ? 3 : got >= 5 ? 2 : got >= 2 ? 1 : 0];
   $("col").innerHTML = `<h2>${T.colH}</h2><p>${T.colP(n, got, TH.length, rank, got < TH.length ? TH[got] - n : 0)}</p>
-    <div class="finds">${T.finds.map((s, i) => `<div class="find${i < got ? (prev != null && i >= prev ? " new" : "") : " off"}"><i class="fi f${i}"></i><small>${i < got ? s : "?"}</small></div>`).join("")}</div>`;
+    <div class="finds">${T.finds.map((s, i) => `<div class="find${i < got ? (prev != null && i >= prev ? " new" : "") : " off"}"><img class="fi" src="vaizdai/r${i + 1}.jpg" alt="" width="220" height="220" loading="lazy"><small>${i < got ? s : "?"}</small></div>`).join("")}</div>`;
 }
 function showMenu(prev){
   eiga++; if(S) S.veikia(false); zaid.hidden = true; menu.hidden = false; document.body.classList.remove("zaidzia");
   renderCol(prev);
-  MK.levels($("levels"), { game: GAME, levels: LEVELS.map((l, i) => Object.assign({ art: FOTO["l" + i] ? `<img src="${FOTO["l" + i]}" alt="">` : "" }, l)), onPick: start });
+  MK.levels($("levels"), { game: GAME, levels: LEVELS.map((l, i) => Object.assign({ art: `<img src="vaizdai/l${i + 1}.jpg" alt="" width="480" height="420">` }, l)), onPick: start });
   MK.learn($("learn"), { topics: T.learn, onPlay: start });
-  dekFoto(); fotoEile(); window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 }
 
 /* ================= išdėstymas: matomas scenos plotas (be HUD ir kortelės) ================= */

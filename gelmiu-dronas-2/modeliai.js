@@ -71,7 +71,7 @@ export function kurkDrona(){
   return { g, atnaujink(t, dt, b){
     const po = !!(b && b.po); pov += ((po ? 1 : 0) - pov) * Math.min(1, dt * 4);
     const v = 38 - 28 * pov; sr.forEach((o, i) => { o.s.rotation.y += dt * v * (i % 2 ? 1 : -1); o.disk.material.opacity = 0.3 * (1 - pov); });
-    sp.material.opacity = 0.2 * pov * (0.85 + Math.sin(t * 9) * 0.05); lemp.visible = (t * 1.6 % 1) < 0.55;
+    sp.material.opacity = (b && b.tinkle ? 0 : 0.2) * pov * (0.85 + Math.sin(t * 9) * 0.05); lemp.visible = (t * 1.6 % 1) < 0.55;
     mirks -= dt; const u = mirks < 0.14 ? Math.abs(mirks - 0.07) / 0.07 : 1; akis.scale.y = 0.12 + 0.88 * u; if(mirks < 0) mirks = 2.2 + Math.random() * 3;
     m.rotation.y = -0.55 + Math.sin(t * 0.7) * 0.08;
   } };
