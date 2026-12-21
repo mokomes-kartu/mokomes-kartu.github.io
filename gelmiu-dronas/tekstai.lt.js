@@ -43,14 +43,26 @@ window.MK_T = {
   badPlain: "Ne visai.",
   res: (ok, total, pts, gain) => `Iš pirmo karto: ${ok} iš ${total}. Taškai: ${pts}.` + (gain.length ? `<br><b>${gain.length > 1 ? "Nauji radiniai" : "Naujas radinys"}: ${gain.join(", ")}!</b>` : ""),
 
+  /* ---------- 3D versija: vietos ir valdymo užrašai ---------- */
+  vietos: ["Baltijos uostas", "Koralų rifas", "Arkties ledai", "Povandeninis vulkanas", "Gelmių dugnas", "Nuskendęs laivas"],
+  ui: {
+    meniu: "Į meniu", tesk: "Tęsti", nutraukQ: "Nutraukti ekspediciją?", nutraukP: "Šio lygio rezultatas nebus įskaitytas.",
+    atgal: "Nutraukti ekspediciją", aukstyn: "Viena padala aukštyn", zemyn: "Viena padala žemyn",
+    uzd: (i, n) => `Užduotis ${i} iš ${n}`,
+    tikslas: "Išspręsk užduotis – ir dronas iškels radinių kapsulę iš gelmių.",
+    finalas: "Dronas neria į gelmę ir kelia radinių kapsulę…", greiciau: "Paliesk – greičiau",
+    nera3d: "Šis žaidimas rodo 3D vaizdą, bet šioje naršyklėje 3D grafika (WebGL) neveikia. Pabandyk kitą naršyklę arba įrenginį.",
+    radinysNaujas: "Naujas radinys kolekcijoje!"
+  },
+
   /* ---------- valdymas ---------- */
   fly: "Skristi čia",
   mark: "Pažymėti šį tašką",
   check: "Tikrinti",
   reset: "Iš naujo",
-  selNone: "Paliesk skalę ir pasirink padalą.",
+  selNone: "Paliesk skalę arba spausk ▲ ▼ ir pasirink padalą.",
   sel: n => `Pasirinkta padala: ${n}`,
-  selPtNone: "Paliesk tašką koordinačių plokštumoje.",
+  selPtNone: "Paliesk tašką sonaro tinklelyje (koordinačių plokštumoje).",
   selPt: (x, y) => `Pasirinktas taškas: ${pt(x, y)}`,
   again: "Ne ten. Dronas grįžo atgal – turi dar vieną bandymą.",
   againPt: "Ne tas taškas. Turi dar vieną bandymą.",
@@ -59,7 +71,7 @@ window.MK_T = {
   fuel: "Kuras",
   cards: "Komandų kortelės",
   logEmpty: "Čia matysi kiekvienos komandos skaičiavimą.",
-  routeQ: (S, G, M, hz) => `Nuvesk droną nuo <b>${S}</b> iki signalo ties <b>${G}</b>. Kuro užteks tik <b>${M} komandoms</b> – pirma apskaičiuok, tada rinkis korteles.` + (hz ? ` <span class="hzl">Raudonoje juostoje (stipri srovė ar vėjo gūsis) sustoti negalima, praskristi – galima.</span>` : ""),
+  routeQ: (S, G, M, hz) => `Nuvesk droną nuo <b>${S}</b> iki signalo ties <b>${G}</b>. Kuro užteks tik <b>${M} komandoms</b> – pirma apskaičiuok, tada rinkis korteles.` + (hz ? ` <span class="hzl">Raudonoje juostoje – pavojus (vėjo gūsis, srovė, medūzos, ledas ar karštas vanduo): sustoti joje negalima, praskristi – galima.</span>` : ""),
   outOf: "Ši komanda išvestų droną už skalės ribų – ji nevykdoma.",
   notDiv: (x, v) => `${x} nesidalija iš ${v} be liekanos – ši komanda nevykdoma.`,
   hitHaz: n => `Dronas sustojo raudonoje juostoje ties ${n}.`,
