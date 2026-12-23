@@ -1,9 +1,10 @@
-/* Namas, kuris prisimena – baldai, žmonės ir pulto detalės (bendra biblioteka visiems kambariams).
+/* Namas, kuris prisimena – baldai ir pulto detalės (bendra biblioteka visiems kambariams). Žmonės – zmones.js, namo kevalas ir kiemas – namas.js.
    Baldai lipdomi į „Kaupą“ k (vienas tinklas kambariui); 1 vienetas = 1 metras. ŠIUO METU – laikini, juos tobulins Fable. */
-import { THREE, Kaupas, kaupoMedz, rnd } from "./lipdymas.js";
-export const PI = Math.PI, MAT = kaupoMedz(), MATB = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
-export const BENDRA = new Set([MAT, MATB]);
-export const tinklas = (k, o) => { const m = new THREE.Mesh(k.geom(), o && o.svieciantis ? MATB : MAT); if(!(o && o.svieciantis)){ m.castShadow = m.receiveShadow = true; } return m; };
+import { THREE, Kaupas, Glotnus, kaupoMedz, glotniMedz, rnd } from "./lipdymas.js";
+export const PI = Math.PI, MAT = kaupoMedz(), MATG = glotniMedz(), MATB = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+export const BENDRA = new Set([MAT, MATG, MATB]);
+/* kaupas → tinklas: briaunotas (Kaupas), glotnus (Glotnus) arba šviečiantis (nepriklauso nuo šviesos) */
+export const tinklas = (k, o) => { const m = new THREE.Mesh(k.geom(), o && o.svieciantis ? MATB : k instanceof Glotnus ? MATG : MAT); if(!(o && o.svieciantis)){ m.castShadow = m.receiveShadow = true; } return m; };
 export const SR = '"Trebuchet MS","Segoe UI","DejaVu Sans",system-ui,sans-serif';
 export function tekstura(w, h, fn){ const c = document.createElement("canvas"); c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h)); fn(c.getContext("2d"), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; }
 /* tekstas telpa į w × h stačiakampį: laužo eilutes ir mažina šriftą */
@@ -58,8 +59,4 @@ export const PAV = {
   portretas: (q, w, h) => { q.fillStyle = "#e6d8bc"; q.fillRect(0, 0, w, h); q.fillStyle = "#6a5238"; q.beginPath(); q.arc(w * .5, h * .36, w * .17, 0, 7); q.fill(); q.beginPath(); q.ellipse(w * .5, h * .98, w * .36, h * .42, 0, 0, 7); q.fill(); },
   savanoris: (q, w, h) => { q.fillStyle = "#dccba8"; q.fillRect(0, 0, w, h); q.fillStyle = "#5a4a34"; q.beginPath(); q.arc(w * .5, h * .34, w * .14, 0, 7); q.fill(); q.fillRect(w * .33, h * .18, w * .34, h * .08); q.fillRect(w * .3, h * .24, w * .4, h * .03); q.beginPath(); q.ellipse(w * .5, h * .95, w * .33, h * .45, 0, 0, 7); q.fill(); q.fillStyle = "#cdb98e"; for(let i = 0; i < 4; i++){ q.beginPath(); q.arc(w * .5, h * (.6 + i * .09), 3, 0, 7); q.fill(); } }
 };
-/* ================= žmonės ================= */
-export function zmogus(o){ const G = new THREE.Group(), k = new Kaupas(o.sd || 5); k.j = .02; if(o.sij){ k.c(.27, .15, .62, o.sij, 0, .28, 0, 10); for(const s of [-1, 1]) k.c(.045, .04, .3, 0xf0c8a4, s * .08, 0, 0, 6); } else for(const s of [-1, 1]) k.b(.13, .78, .15, o.kel, s * .085, .42, 0); for(const s of [-1, 1]) k.b(.12, .08, .22, 0x3a2418, s * .085, .04, .03);
-  k.c(.15, .19, .5, o.virs, 0, .82, 0, 10); k.s(.14, 0xf3caa6, 0, 1.52, 0, 1, 1.08, 1, 2); k.c(.055, .055, .12, 0xf3caa6, 0, 1.3, 0, 7); k.s(.15, o.pl, 0, 1.57, -.03, 1.03, .95, 1, 2); if(o.kas) k.s(.075, o.pl, 0, 1.52, -.17, 1, 1, 1, 1); for(const s of [-1, 1]) k.s(.017, 0x2a1a14, s * .05, 1.53, .13, 1, 1.2, .6, 0); k.b(.05, .012, .012, 0xb8553c, 0, 1.46, .135);
-  const ran = (s, rx, rz) => { k.at(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, 0, rz)).setPosition(s * .2, 1.26, 0)); k.b(.09, .5, .1, o.virs, 0, -.22, 0); k.s(.05, 0xf3caa6, 0, -.5, 0, 1, 1, 1, 1); k.at(null); }; ran(-1, o.lr || 0, -(o.lz || .12)); ran(1, o.dr || 0, o.dz || .12); if(o.prij) k.b(.26, .42, .02, 0xfbf6ea, 0, .66, .22, 0, 0, -.12);
-  const m = tinklas(k); m.scale.setScalar(o.h || 1); G.add(m); G.position.set(o.x, o.y || 0, o.z); G.rotation.y = o.ry || 0; return G; }
+/* žmonės – zmones.js */

@@ -53,6 +53,43 @@ export class Kaupas {
 }
 export const kaupoMedz = o => new THREE.MeshLambertMaterial(Object.assign({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }, o || {}));
 
+/* ---------- glotnus kaupas: išlaiko geometrijos normales – apvalios formos be briaunų (žmonės, indai, apvalinti baldai) ---------- */
+const _n3 = new THREE.Matrix3();
+/* dėžė apvalintomis briaunomis: tikslūs matmenys w × h × d, spindulys r, n – lanko dalys */
+export function apvDeze(w, h, d, r, n){
+  n = n || 1; r = Math.max(0.001, Math.min(r, w / 2, h / 2, d / 2) * 0.999); const D = [w / 2, h / 2, d / 2], pos = [], nor = [], idx = []; let nv = 0;
+  const A = D.map(L => { const a = [], v = L - r; for(let k = n; k >= 0; k--) a.push(-(v + r * Math.tan(k / n * Math.PI / 4))); for(let k = 0; k <= n; k++) a.push(v + r * Math.tan(k / n * Math.PI / 4)); return a; });
+  for(let f = 0; f < 6; f++){ const aw = f >> 1, s = f & 1 ? 1 : -1, au = (aw + 1) % 3, av = (aw + 2) % 3, U = A[au], V = A[av], m = U.length, baze = nv;
+    for(let j = 0; j < V.length; j++) for(let i = 0; i < m; i++){ const p = [0, 0, 0]; p[au] = U[i]; p[av] = V[j]; p[aw] = s * D[aw]; const c = p.map((q, a) => Math.max(-(D[a] - r), Math.min(D[a] - r, q))); let dx = p[0] - c[0], dy = p[1] - c[1], dz = p[2] - c[2]; const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; pos.push(c[0] + dx * r, c[1] + dy * r, c[2] + dz * r); nor.push(dx, dy, dz); nv++; }
+    for(let j = 0; j < V.length - 1; j++) for(let i = 0; i < m - 1; i++){ const a = baze + j * m + i, b = a + 1, c = a + m, e = c + 1; if(s > 0) idx.push(a, b, e, a, e, c); else idx.push(a, e, b, a, c, e); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+}
+export class Glotnus extends Kaupas {
+  constructor(seed){ super(seed); this.vn = []; this.j = 0.02; }
+  add(g, x, y, z, sx, sy, sz, col, rx, ry, rz){
+    _m.compose(_v.set(x || 0, y || 0, z || 0), _q.setFromEuler(_e.set(rx || 0, ry || 0, rz || 0, "YXZ")), _s.set(sx, sy, sz)).premultiply(this.B); _n3.getNormalMatrix(_m);
+    const P = g.attributes.position, N = g.attributes.normal, I = g.index, n0 = this.n, c = this.spalva(col);
+    for(let a = 0; a < P.count; a++){ _v.fromBufferAttribute(P, a).applyMatrix4(_m); this.vp.push(_v.x, _v.y, _v.z); _v.fromBufferAttribute(N, a).applyMatrix3(_n3).normalize(); this.vn.push(_v.x, _v.y, _v.z); this.vc.push(c.r, c.g, c.b); }
+    if(I) for(let a = 0; a < I.count; a++) this.vi.push(n0 + I.getX(a)); else for(let a = 0; a < P.count; a++) this.vi.push(n0 + a);
+    this.n += P.count; return this;
+  }
+  prism(w, h, d, col, x, y, z, ry, rz, rx){ return this.add(geo("pG", () => { const g = PRIZME().toNonIndexed(); g.computeVertexNormals(); return g; }), x, y, z, w, h, d, col, rx, ry, rz); }
+  sweep(){ throw new Error("Glotnus: sweep nepalaikomas"); }
+  /* rutulys (didelėms formoms) ir mažas rutuliukas (akims, sagoms, uogoms) */
+  sf(r, col, x, y, z, sx, sy, sz, rx, ry, rz){ return this.add(geo("sf", () => new THREE.SphereGeometry(1, 18, 12)), x, y, z, r * (sx || 1), r * (sy || sx || 1), r * (sz || sx || 1), col, rx, ry, rz); }
+  sm(r, col, x, y, z, sx, sy, sz, rx, ry, rz){ return this.add(geo("sm", () => new THREE.SphereGeometry(1, 10, 7)), x, y, z, r * (sx || 1), r * (sy || sx || 1), r * (sz || sx || 1), col, rx, ry, rz); }
+  /* elipsinis nupjautas kūgis: apačios spinduliai ax, az; viršus – kk kartų platesnis ar siauresnis */
+  ce(ax, az, kk, h, col, x, y, z, seg, rx, ry, rz){ seg = seg || 12; kk = Math.round(kk * 100) / 100; return this.add(geo("c" + kk + "_" + seg, () => new THREE.CylinderGeometry(kk, 1, 1, seg, 1).translate(0, .5, 0)), x, y, z, ax, h, az, col, rx, ry, rz); }
+  /* dėžė apvalintomis briaunomis (centras x, y, z) */
+  rb(w, h, d, r, col, x, y, z, ry, rz, rx, n){ return this.add(geo("rb" + [w, h, d, r, n || 1].map(q => Math.round(q * 1000)).join("_"), () => apvDeze(w, h, d, r, n)), x, y, z, 1, 1, 1, col, rx, ry, rz); }
+  /* žiedas (toras) XY plokštumoje: R – spindulys, r – storis, lankas – kampas radianais */
+  tor(R, r, col, x, y, z, rx, ry, rz, lankas, sx, sy){ const kk = Math.round(r / R * 200) / 200, a = lankas || Math.PI * 2; return this.add(geo("t" + kk + "_" + a.toFixed(2), () => new THREE.TorusGeometry(1, kk, 7, a > 4 ? 22 : 12, a)), x, y, z, R * (sx || 1), R * (sy || 1), R, col, rx, ry, rz); }
+  /* sukinys: profilis [[r, y], …] iš apačios į viršų; o: { nuo, lankas, sx, sy, sz, rx, ry, rz } */
+  suk(prof, col, x, y, z, seg, o){ o = o || {}; return this.add(geo("l" + prof.join() + "_" + (seg || 16) + "_" + (o.nuo || 0) + "_" + (o.lankas || 0), () => new THREE.LatheGeometry(prof.map(p => new THREE.Vector2(p[0], p[1])), seg || 16, o.nuo || 0, o.lankas || Math.PI * 2)), x, y, z, o.sx || 1, o.sy || 1, o.sz || 1, col, o.rx, o.ry, o.rz); }
+  geom(){ const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(this.vp, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.vn, 3)); g.setAttribute("color", new THREE.Float32BufferAttribute(this.vc, 3)); g.setIndex(this.vi); return g; }
+}
+export const glotniMedz = o => new THREE.MeshLambertMaterial(Object.assign({ vertexColors: true, side: THREE.DoubleSide }, o || {}));
+
 /* ---------- dalelės ---------- */
 export function kurkDaleles(max){
   const n = max || 280, pos = new Float32Array(n * 3), sp = new Float32Array(n * 3), dyd = new Float32Array(n), alf = new Float32Array(n), D = [];
